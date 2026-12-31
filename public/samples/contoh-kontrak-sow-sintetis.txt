@@ -1,0 +1,45 @@
+PERJANJIAN KERJA SAMA & STATEMENT OF WORK (SOW)
+Nomor: 042/SOW-SINTETIS/XII/2026
+Tanggal: 12 Desember 2026
+
+DOKUMEN CONTOH SINTETIS (100% FIKTIF) UNTUK PENGUJIAN PACTA
+
+PIHAK PERTAMA (KLIEN):
+PT Sinar Karya Digital Nusantara (fiktif)
+Alamat: Jl. Merdeka Selatan No. 88, Jakarta Pusat
+Email: pengadaan@sinarkarya-demo.id
+
+PIHAK KEDUA (FREELANCER):
+Studio Raka Pratama (fiktif)
+Email: halo@studioraka-demo.id
+
+PASAL 1 — RUANG LINGKUP PEKERJAAN & DELIVERABLES
+Pihak Kedua setuju untuk melaksanakan pekerjaan perancangan dan pengembangan website company profile untuk Pihak Pertama dengan rincian deliverable sebagai berikut:
+1.1 Riset Awal dan Arsitektur Informasi: Penyusunan sitemap, alur pengguna utama, dan wireframe low-fidelity untuk 5 halaman utama (Beranda, Tentang Kami, Layanan, Portofolio, dan Kontak).
+1.2 Desain Antarmuka (UI Design): Perancangan desain visual responsif versi desktop (1440px) dan mobile (375px) di Figma lengkap dengan design token warna dan tipografi untuk 5 halaman utama.
+1.3 Pengembangan Front-End Responsif: Implementasi kode website berbasis web modern untuk 5 halaman utama, termasuk optimasi gambar dasar, konfigurasi SEO meta tag, dan formulir kontak yang mengirim notifikasi ke email Pihak Pertama.
+1.4 Serah Terima dan Panduan Penggunaan: Deployment website ke server produksi pilihan Pihak Pertama, pengujian lintas peramban (Chrome, Safari, Firefox), serta buku panduan singkat pengelolaan konten dalam format PDF.
+
+PASAL 2 — BATASAN RUANG LINGKUP & EKSKLUSI (OUT-OF-SCOPE)
+Pekerjaan di luar daftar pada Pasal 1 secara tegas dikecualikan dari nilai kontrak ini, meliputi:
+2.1 Penulisan materi konten (copywriting), penerjemahan bahasa asing, sesi fotografi profesional, dan produksi video profil perusahaan.
+2.2 Pembangunan fitur e-commerce, keranjang belanja, integrasi gerbang pembayaran (payment gateway), maupun dashboard manajemen inventaris.
+2.3 Pemeliharaan rutin bulanan, pembaruan konten berkala setelah masa garansi perbaikan bug selama 14 hari kalender pasca-peluncuran berakhir, serta biaya sewa domain dan hosting.
+2.4 Perubahan arsitektur atau penambahan halaman baru di luar 5 halaman utama yang disepakati pada Pasal 1.
+
+PASAL 3 — KETENTUAN REVISI
+3.1 Pihak Pertama berhak mendapatkan maksimal 2 (dua) putaran revisi minor untuk setiap tahapan desain dan pengembangan yang termasuk dalam harga kontrak.
+3.2 Setiap putaran revisi diajukan secara tertulis dan terkonsolidasi dalam satu dokumen umpan balik maksimal 5 (lima) hari kerja setelah pratinjau dikirimkan.
+3.3 Permintaan revisi setelah kuota maksimal 2 putaran terlampaui atau permintaan yang mengubah ruang lingkup utama wajib dituangkan ke dalam Change Order tertulis yang disetujui kedua belah pihak terlebih dahulu.
+
+PASAL 4 — NILAI KONTRAK & TERMIN PEMBAYARAN
+Total nilai kontrak pekerjaan adalah Rp 18.000.000 (Delapan Belas Juta Rupiah) dengan jadwal pembayaran sebagai berikut:
+4.1 Termin 1 — Uang Muka (50%): Rp 9.000.000 dibayarkan paling lambat 3 (tiga) hari kerja setelah perjanjian ini ditandatangani, sebelum pekerjaan Pasal 1 dimulai.
+4.2 Termin 2 — Pratinjau Desain Disetujui (25%): Rp 4.500.000 dibayarkan maksimal 5 (lima) hari kerja setelah desain UI Figma disetujui oleh Pihak Pertama.
+4.3 Termin 3 — Pelunasan & Serah Terima (25%): Rp 4.500.000 dibayarkan maksimal 7 (tujuh) hari kerja setelah pengujian selesai dan website siap diluncurkan ke domain produksi.
+
+PASAL 5 — JADWAL PELAKSANAAN & SERAH TERIMA
+Seluruh pekerjaan ditargetkan selesai dalam jangka waktu 30 (tiga puluh) hari kalender sejak Termin 1 diterima oleh Pihak Kedua. Keterlambatan pemberian aset atau persetujuan dari Pihak Pertama akan menggeser jadwal serah terima secara proporsional.
+
+PASAL 6 — KEKAYAAN INTELEKTUAL & KERAHASIAAN
+Hak cipta hasil akhir desain dan kode sumber diserahkan kepada Pihak Pertama setelah seluruh termin pembayaran dilunasi sepenuhnya. Kedua belah pihak wajib menjaga kerahasiaan data bisnis dan dokumen internal yang dipertukarkan selama proyek berlangsung.
