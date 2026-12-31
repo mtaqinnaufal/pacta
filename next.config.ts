@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["unpdf"],
+  serverExternalPackages: ["unpdf", "@react-pdf/renderer"],
   turbopack: {
     rules: {
       "*.css": {
