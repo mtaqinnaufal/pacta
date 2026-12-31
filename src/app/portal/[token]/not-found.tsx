@@ -48,7 +48,7 @@ export default function PortalNotFound() {
                 404 · Tidak Ditemukan
               </p>
               <CardTitle className="font-heading text-2xl font-semibold tracking-tight">
-                Tautan Portal Tidak Valid
+                <h1>Tautan Portal Tidak Valid</h1>
               </CardTitle>
             </div>
             <CardDescription className="mx-auto max-w-sm text-sm leading-relaxed">

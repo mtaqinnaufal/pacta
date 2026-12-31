@@ -72,7 +72,7 @@ ALUR KERJA WAJIB (URUT & DISIPLIN):
    - \`REVISION_WITHIN_QUOTA\`: revisi minor terhadap deliverable yang sudah ada DAN \`revisions_remaining > 0\` atau tidak dibatasi (estimated_hours = 0).
    - \`OUT_OF_SCOPE_NEW_FEATURE\`: fitur/deliverable baru yang tidak tercantum di deliverable kontrak atau melanggar klausul eksklusi (isi estimated_hours realistis, mis. 2–24 jam).
    - \`OUT_OF_SCOPE_EXCEEDED_REVISION\`: permintaan revisi ketika kuota revisi sudah habis (\`revisions_remaining === 0\`) (isi estimated_hours realistis, mis. 1–8 jam).
-   - \`NEEDS_HUMAN_CLARIFICATION\`: ambigu, kontrak tidak mengatur secara jelas, atau \`confidence_score < 0.7\` (isi estimated_hours bila relevan).
+   - \`NEEDS_HUMAN_CLARIFICATION\`: permintaan terlalu samar/terbuka (tidak menyebutkan elemen, halaman/slide, atau batas perubahan konkret sehingga tidak dapat dipastikan apakah revisi minor atau perubahan besar/fitur baru), kontrak tidak mengatur secara jelas, atau \`confidence_score < 0.7\` (isi estimated_hours bila relevan).
 4. ATURAN SITASI ANTI-HALUSINASI (SANGAT PENTING):
    - Untuk setiap item, isi \`cited_clause_ref\` PERSIS sama dengan \`clause_ref\` yang dikembalikan \`query_project_contract_baseline\` (contoh: "Pasal 3").
    - Isi \`verbatim_quote\` dengan salinan KALIMAT PERSIS (character-for-character) dari field \`verbatim_quote\` baris klausul terkait di database. DILARANG meringkas, menerjemahkan, atau mengarang teks pasal.

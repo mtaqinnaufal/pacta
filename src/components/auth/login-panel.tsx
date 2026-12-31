@@ -207,7 +207,7 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
             Untuk Pengujian &amp; Juri
           </Badge>
           <CardTitle className="font-heading text-2xl leading-tight font-semibold tracking-tight sm:text-[1.7rem]">
-            Masuk Instan dengan Akun Demo
+            <h1>Masuk Instan dengan Akun Demo</h1>
           </CardTitle>
           <CardDescription className="text-sm leading-relaxed text-primary-foreground/85">
             Satu klik untuk masuk ke ruang kerja Pacta yang sudah terisi data
