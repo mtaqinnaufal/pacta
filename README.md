@@ -68,8 +68,10 @@ Salin `.env.example` menjadi `.env.local` dan lengkapi nilainya:
 | `MIDTRANS_IS_PRODUCTION` | Wajib `false` selama MVP & kompetisi |
 | `MIDTRANS_SERVER_KEY` | *Server Key* Midtrans Sandbox (khusus server) |
 | `MIDTRANS_CLIENT_KEY` | *Client Key* Midtrans Sandbox |
+| `MIDTRANS_SIGNATURE_KEY` | *Signature Secret Key* Midtrans Sandbox (khusus server, verifikasi webhook; terpisah dari Server Key) |
 | `RESEND_API_KEY` | API key Resend (khusus server) |
 | `RESEND_FROM_EMAIL` | Alamat pengirim email terverifikasi / `onboarding@resend.dev` |
+| `DEMO_EMAIL_OVERRIDE` | Opsional (khusus server): alihkan semua email demo ke alamat ini jika domain Resend belum terverifikasi |
 | `NEXT_PUBLIC_APP_URL` | URL dasar aplikasi (`http://localhost:3000` atau URL Vercel) |
 | `DEMO_ACCOUNT_EMAIL` | Email akun demo sintetis |
 | `DEMO_ACCOUNT_PASSWORD` | Password akun demo sintetis (khusus server) |
