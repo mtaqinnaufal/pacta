@@ -1,0 +1,72 @@
+# ============================================
+# Dependencies & Build Artifacts (Next.js / Node)
+# ============================================
+node_modules/
+.pnp
+.pnp.*
+.pnpm-store/
+.next/
+out/
+build/
+dist/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ============================================
+# Environment Variables & Secrets
+# ============================================
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+!.env.example
+*.pem
+
+# ============================================
+# Testing & Supabase Local Temp
+# ============================================
+coverage/
+playwright-report/
+test-results/
+supabase/.temp/
+
+# ============================================
+# OS & Editor Files
+# ============================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# ============================================
+# Non-Deployment Files (Internal Docs & Team Assets)
+# ============================================
+fototeam/
+docs/
+.agents/
+skills-lock.json
+PRD-Pacta.md
+PANDUAN-PENGERJAAN-PACTA.md
+GUIDEBOOK_SOFTDEV_TECH_LEAGUE_2026.md
+software-development.pdf
+SoftDev_*
+*.docx
+*.pptx
+*.mp4
+*.mov
+*.mkv
+*.zip
