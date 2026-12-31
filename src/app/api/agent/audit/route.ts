@@ -141,6 +141,7 @@ export async function POST(request: Request) {
     const { data: clausesData, error: clausesError } = await supabase
       .from("contract_clauses")
       .select(CONTRACT_CLAUSE_COLUMNS)
+      .eq("contract_id", contractBaseline.id)
       .eq("project_id", input.project_id)
       .eq("user_id", user.id)
       .order("sort_order", { ascending: true });

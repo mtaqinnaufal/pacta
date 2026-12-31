@@ -672,37 +672,39 @@ export function createAuditTools(ctx: AuditToolContext, state: AuditToolState) {
       }),
       execute: async (args) =>
         executeWithLogging("query_project_contract_baseline", args, async () => {
-          const [docResult, clausesResult] = await Promise.all([
-            ctx.supabase
-              .from("contract_documents")
-              .select(CONTRACT_DOCUMENT_COLUMNS)
-              .eq("project_id", ctx.project.id)
-              .eq("user_id", ctx.userId)
-              .eq("status", "ACTIVE_BASELINE")
-              .order("locked_at", { ascending: false })
-              .limit(1)
-              .maybeSingle(),
-            ctx.supabase
-              .from("contract_clauses")
-              .select(CONTRACT_CLAUSE_COLUMNS)
-              .eq("project_id", ctx.project.id)
-              .eq("user_id", ctx.userId)
-              .order("sort_order", { ascending: true }),
-          ]);
+          const docResult = await ctx.supabase
+            .from("contract_documents")
+            .select(CONTRACT_DOCUMENT_COLUMNS)
+            .eq("project_id", ctx.project.id)
+            .eq("user_id", ctx.userId)
+            .eq("status", "ACTIVE_BASELINE")
+            .order("locked_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
           if (docResult.error) {
             throw new Error(
               `Gagal membaca contract_documents: ${docResult.error.message}`,
             );
           }
+
+          const contractDoc =
+            (docResult.data as ContractDocument | null) ?? ctx.contractBaseline;
+
+          const clausesResult = await ctx.supabase
+            .from("contract_clauses")
+            .select(CONTRACT_CLAUSE_COLUMNS)
+            .eq("contract_id", contractDoc.id)
+            .eq("project_id", ctx.project.id)
+            .eq("user_id", ctx.userId)
+            .order("sort_order", { ascending: true });
+
           if (clausesResult.error) {
             throw new Error(
               `Gagal membaca contract_clauses: ${clausesResult.error.message}`,
             );
           }
 
-          const contractDoc =
-            (docResult.data as ContractDocument | null) ?? ctx.contractBaseline;
           const clauses = (clausesResult.data ?? []) as ContractClause[];
 
           state.contractDocument = contractDoc;

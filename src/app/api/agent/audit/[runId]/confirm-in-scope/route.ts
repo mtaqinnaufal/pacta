@@ -116,11 +116,49 @@ export async function POST(_request: Request, context: RouteContext) {
       (item) => item.classification === "REVISION_WITHIN_QUOTA",
     ).length;
 
+    const completedAt = new Date().toISOString();
+    const initialUpdatedSummary: Record<string, Json | undefined> = {
+      ...(summaryObj ?? {}),
+      client_request_status: "IN_SCOPE_CONFIRMED",
+    };
+
+    // Transisi atomik bersyarat pada agent_runs TERLEBIH DAHULU untuk mengunci run
+    // sehingga klik ganda tidak pernah menaikkan revisions_used dua kali.
+    const { data: lockedRun, error: lockRunError } = await supabase
+      .from("agent_runs")
+      .update({
+        status: "COMPLETED",
+        completed_at: completedAt,
+        result_summary_json: initialUpdatedSummary,
+      })
+      .eq("id", run.id)
+      .eq("user_id", user.id)
+      .eq("status", run.status)
+      .select(AGENT_RUN_COLUMNS)
+      .maybeSingle();
+
+    if (lockRunError) {
+      throw new Error(
+        `Gagal menyelesaikan agent_runs: ${lockRunError.message}`,
+      );
+    }
+
+    if (!lockedRun) {
+      return NextResponse.json(
+        {
+          error: "Status audit telah berubah oleh permintaan lain.",
+          code: "CONFLICT_CONCURRENT_UPDATE",
+        },
+        { status: 409 },
+      );
+    }
+
     let updatedContract: {
       id: string;
       revision_limit: number | null;
       revisions_used: number;
     } | null = null;
+    let updatedRun = lockedRun;
 
     if (revisionsAdded > 0) {
       const { data: activeDoc, error: docError } = await supabase
@@ -163,15 +201,10 @@ export async function POST(_request: Request, context: RouteContext) {
           revision_limit: number | null;
           revisions_used: number;
         };
-      }
-    }
 
-    const completedAt = new Date().toISOString();
-    const updatedSummary: Record<string, Json | undefined> = {
-      ...(summaryObj ?? {}),
-      client_request_status: "IN_SCOPE_CONFIRMED",
-      revision_info: updatedContract
-        ? {
+        const refreshedSummary: Record<string, Json | undefined> = {
+          ...initialUpdatedSummary,
+          revision_info: {
             revision_limit: updatedContract.revision_limit,
             revisions_used: updatedContract.revisions_used,
             revisions_remaining:
@@ -182,38 +215,25 @@ export async function POST(_request: Request, context: RouteContext) {
                     updatedContract.revision_limit -
                       updatedContract.revisions_used,
                   ),
-          }
-        : summaryObj?.revision_info ?? null,
-    };
+          },
+        };
 
-    // Transisi atomik bersyarat agar klik ganda tidak menambah revisions_used dua kali.
-    const { data: updatedRun, error: updateRunError } = await supabase
-      .from("agent_runs")
-      .update({
-        status: "COMPLETED",
-        completed_at: completedAt,
-        result_summary_json: updatedSummary,
-      })
-      .eq("id", run.id)
-      .eq("user_id", user.id)
-      .eq("status", run.status)
-      .select(AGENT_RUN_COLUMNS)
-      .maybeSingle();
+        const { data: refreshedRun, error: refreshSummaryError } = await supabase
+          .from("agent_runs")
+          .update({ result_summary_json: refreshedSummary })
+          .eq("id", run.id)
+          .eq("user_id", user.id)
+          .select(AGENT_RUN_COLUMNS)
+          .single();
 
-    if (updateRunError) {
-      throw new Error(
-        `Gagal menyelesaikan agent_runs: ${updateRunError.message}`,
-      );
-    }
+        if (refreshSummaryError) {
+          throw new Error(
+            `Gagal memperbarui revision_info pada agent_runs: ${refreshSummaryError.message}`,
+          );
+        }
 
-    if (!updatedRun) {
-      return NextResponse.json(
-        {
-          error: "Status audit telah berubah oleh permintaan lain.",
-          code: "CONFLICT_CONCURRENT_UPDATE",
-        },
-        { status: 409 },
-      );
+        updatedRun = refreshedRun;
+      }
     }
 
     if (run.client_request_id) {
