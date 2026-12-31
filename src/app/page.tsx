@@ -1,10 +1,10 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   CheckCircle2,
   ClipboardCheck,
   FileText,
   MessageSquare,
+  Minus,
   Receipt,
   Scale,
   ShieldCheck,
@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 
+import { DemoLoginButton } from "@/components/landing/demo-login-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,31 +22,54 @@ import { formatRupiah } from "@/lib/format";
 const STEPS = [
   {
     number: "01",
-    title: "Unggah kontrak",
+    title: "Unggah Kontrak",
     description:
-      "Tempel PDF kontrak atau teks SOW. Pacta mengekstrak deliverable, eksklusi, kuota revisi, dan termin pembayaran.",
+      "Unggah PDF kontrak atau tempel teks SOW. Pacta mengekstrak deliverable, eksklusi, kuota revisi, dan termin pembayaran.",
     icon: FileText,
   },
   {
     number: "02",
-    title: "Audit permintaan klien",
+    title: "Agen Audit & Tool Calling",
     description:
-      "Agen membandingkan permintaan baru dengan pasal kontrak dan menghitung estimasi biaya tambahan secara deterministik.",
+      "Agen membandingkan permintaan klien dengan pasal kontrak, mengecek kuota revisi, lalu menghitung estimasi biaya secara deterministik.",
     icon: MessageSquare,
   },
   {
     number: "03",
-    title: "Anda yang memutuskan",
+    title: "Gerbang Persetujuan HITL",
     description:
-      "Setiap permintaan di luar ruang lingkup berhenti di gerbang persetujuan. Tinjau bukti pasal, ubah angka, pilih nada balasan.",
+      "Setiap temuan di luar ruang lingkup atau tagihan overdue berhenti untuk Anda tinjau, ubah angka, dan pilih nada balasan.",
     icon: ShieldCheck,
   },
   {
     number: "04",
-    title: "Terbitkan & tagih",
+    title: "PDF, Midtrans & Email",
     description:
-      "Setelah Anda setujui, Pacta menyiapkan Change Order, Invoice, tautan Midtrans Sandbox, dan email resmi ke klien.",
+      "Setelah Anda setujui, Pacta membuat PDF Change Order & Invoice, tautan bayar Midtrans Sandbox, dan mengirim email resmi via Resend.",
     icon: Receipt,
+  },
+];
+
+const COMPARISONS = [
+  {
+    aspect: "Permintaan di luar lingkup",
+    without: "Dikerjakan gratis karena sungkan atau lupa isi kontrak",
+    withPacta: "Dikutip pasal kontraknya + estimasi biaya siap negosiasi",
+  },
+  {
+    aspect: "Komunikasi ke klien",
+    without: "Menghabiskan waktu merangkai kalimat agar tidak terdengar kaku",
+    withPacta: "3 pilihan nada (Hangat, Profesional, Tegas) siap sunting",
+  },
+  {
+    aspect: "Tagihan jatuh tempo",
+    without: "Terlewat berhari-hari tanpa pengingat sistematis",
+    withPacta: "Dipindai otomatis (H+1 / H+7 / H+14) lewat persetujuan HITL",
+  },
+  {
+    aspect: "Jejak keputusan",
+    without: "Tersebar di chat WhatsApp dan email pribadi",
+    withPacta: "Audit Trail kronologis antara agen AI, Anda, dan klien",
   },
 ];
 
@@ -53,21 +77,21 @@ const VALUES = [
   {
     title: "Scope creep terukur",
     description:
-      "Setiap permintaan di luar kontrak disertai kutipan pasal dan estimasi biaya, sehingga negosiasi berpijak pada bukti—bukan perasaan.",
+      "Setiap permintaan di luar kontrak disertai kutipan pasal verbatim dan kalkulasi biaya server-side, sehingga negosiasi berpijak pada bukti.",
     icon: ClipboardCheck,
     tone: "bg-accent text-accent-foreground",
   },
   {
     title: "Negosiasi tanpa canggung",
     description:
-      "Tiga pilihan nada bahasa Indonesia—Hangat, Profesional, Tegas—siap Anda sunting sebelum dikirim ke klien.",
+      "Pilih nada Hangat, Profesional, atau Tegas dalam Bahasa Indonesia yang alami sebelum mengirimkan Change Order maupun pengingat.",
     icon: Sparkles,
     tone: "bg-success/12 text-success",
   },
   {
     title: "Arus kas lebih tenang",
     description:
-      "Pantau invoice jatuh tempo dan siapkan pengingat berjenjang H+1, H+7, dan H+14 yang tetap melewati persetujuan Anda.",
+      "Pantau invoice jatuh tempo, jalankan agen pemulihan arus kas, dan lacak setiap pembayaran melalui Midtrans Sandbox.",
     icon: Wallet,
     tone: "bg-warning/15 text-warning-foreground",
   },
@@ -75,12 +99,12 @@ const VALUES = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/75">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex shrink-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <Scale className="size-5" aria-hidden="true" />
@@ -89,127 +113,132 @@ export default function HomePage() {
               Pacta
             </span>
           </Link>
-          <nav className="flex items-center gap-2" aria-label="Navigasi publik">
-            <Button asChild variant="ghost" size="lg" className="px-3">
-              <Link href="/login">Masuk</Link>
+          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Navigasi publik">
+            <Button asChild variant="ghost" size="sm" className="h-9 px-2.5 sm:px-3">
+              <Link href="/login">Masuk / Daftar</Link>
             </Button>
-            <Button asChild size="lg" className="px-4">
-              <Link href="/login">
-                Coba Akun Demo
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
+            <DemoLoginButton
+              label="Coba Demo"
+              loadingLabel="Memuat…"
+              size="sm"
+              showSparkle={false}
+              className="h-9 px-3 text-xs sm:px-3.5 sm:text-sm"
+            />
           </nav>
         </div>
       </header>
 
       <main className="flex-1">
         <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-accent/45 via-background to-background">
-          <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-24">
-            <div className="space-y-6">
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-12 lg:px-8 lg:py-24">
+            <div className="min-w-0 space-y-6">
               <Badge
                 variant="outline"
-                className="h-6 gap-1.5 rounded-full border-primary/25 bg-background/70 px-3 text-xs text-primary"
+                className="h-6 gap-1.5 rounded-full border-primary/25 bg-background/80 px-3 text-xs text-primary"
               >
                 <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
                 Untuk freelancer digital Indonesia
               </Badge>
-              <h1 className="font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.4rem]">
+              <h1 className="font-heading text-3xl leading-[1.12] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]">
                 Kontrak Anda,{" "}
                 <span className="text-primary">dijaga aktif.</span>
               </h1>
-              <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Pacta mengubah kontrak PDF pasif menjadi aturan yang aktif mengaudit
-                permintaan klien, menghitung biaya tambahan, dan menyiapkan tagihan
-                serta email resmi—selalu dengan persetujuan Anda lebih dulu.
+              <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
+                Pacta mengubah kontrak PDF pasif menjadi agen aktif yang mengaudit
+                permintaan klien, menghitung biaya tambahan, dan menyiapkan
+                Change Order, Invoice, serta email resmi—selalu berhenti di
+                gerbang persetujuan Anda.
               </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button asChild size="lg" className="h-11 px-5 text-sm">
-                  <Link href="/login">
-                    Masuk Instan dengan Akun Demo
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                </Button>
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+                <DemoLoginButton
+                  label="Coba Akun Demo Instan"
+                  loadingLabel="Menyiapkan akun demo…"
+                  size="lg"
+                  showInlineError
+                  className="h-11 w-full px-5 text-sm font-semibold sm:w-auto"
+                />
                 <Button
                   asChild
                   variant="outline"
                   size="lg"
-                  className="h-11 px-5 text-sm"
+                  className="h-11 w-full px-5 text-sm sm:w-auto"
                 >
-                  <Link href="/dashboard">Lihat Dasbor</Link>
+                  <Link href="/login">Masuk / Daftar</Link>
                 </Button>
               </div>
+
               <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
                 {[
                   "Human-in-the-loop penuh",
                   "Midtrans Sandbox",
-                  "Data demo sintetis",
+                  "3 proyek demo sintetis siap uji",
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <CheckCircle2
-                      className="size-3.5 text-success"
+                      className="size-3.5 shrink-0 text-success"
                       aria-hidden="true"
                     />
-                    {item}
+                    <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <Card className="relative border border-border/80 bg-card shadow-sm ring-0">
+            <Card className="relative min-w-0 border border-border/80 bg-card shadow-sm ring-0">
               <CardHeader className="border-b border-border/70 pb-4">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <FileText className="size-3.5" aria-hidden="true" />
+                    <FileText className="size-3.5 shrink-0" aria-hidden="true" />
                     Contoh audit permintaan klien
                   </div>
                   <Badge
                     variant="outline"
-                    className="border-warning/40 bg-warning/12 text-[11px] text-warning-foreground"
+                    className="border-warning/40 bg-warning/15 text-[11px] text-warning-foreground"
                   >
                     Out-of-Scope
                   </Badge>
                 </div>
                 <CardTitle className="text-base leading-snug font-medium">
-                  &ldquo;Tambahkan juga halaman katalog produk, ya. Masih satu
-                  proyek kan?&rdquo;
+                  &ldquo;Tambahkan juga fitur payment gateway &amp; ekspor Excel,
+                  ya. Masih satu proyek kan?&rdquo;
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 pt-0">
+              <CardContent className="space-y-4 pt-4">
                 <div className="rounded-lg border border-border bg-muted/50 p-3.5">
                   <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                    Pasal terkait · 2.1 Ruang Lingkup
+                    Pasal terkait · Pasal 3 Pengecualian
                   </p>
                   <p className="mt-1.5 text-sm leading-relaxed text-foreground">
-                    &ldquo;Paket mencakup 5 halaman statis. Penambahan halaman
-                    katalog di luar ruang lingkup dikenakan biaya terpisah.&rdquo;
+                    &ldquo;Fitur e-commerce/payment gateway dan ekspor laporan
+                    Excel/CSV tidak termasuk dalam ruang lingkup awal.&rdquo;
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-border p-3">
+                  <div className="min-w-0 rounded-lg border border-border p-3">
                     <p className="text-[11px] text-muted-foreground">
                       Estimasi tambahan
                     </p>
-                    <p className="mt-1 font-heading text-lg font-semibold tabular-nums">
-                      {formatRupiah(1_250_000)}
+                    <p className="mt-1 truncate font-heading text-base font-semibold tabular-nums sm:text-lg">
+                      {formatRupiah(2_800_000)}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-border p-3">
+                  <div className="min-w-0 rounded-lg border border-border p-3">
                     <p className="text-[11px] text-muted-foreground">
                       Dampak jadwal
                     </p>
-                    <p className="mt-1 font-heading text-lg font-semibold">
+                    <p className="mt-1 font-heading text-base font-semibold sm:text-lg">
                       +3 hari
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg bg-primary/8 px-3.5 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/8 px-3.5 py-3">
                   <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
+                    <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
                     Menunggu persetujuan Anda
                   </div>
                   <span className="text-[11px] text-muted-foreground">
-                    Belum ada yang dikirim
+                    Belum ada email terkirim
                   </span>
                 </div>
               </CardContent>
@@ -217,7 +246,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-medium tracking-wider text-primary uppercase">
               Alur kerja
@@ -226,15 +255,15 @@ export default function HomePage() {
               Dari kontrak ke tagihan dalam empat langkah
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Agen melakukan pekerjaan berat, sementara keputusan berisiko tinggi
-              tetap berada di tangan Anda.
+              Agen menjalankan analisis dan tool calling secara transparan,
+              sementara keputusan berisiko tinggi tetap berada di tangan Anda.
             </p>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step) => {
               const Icon = step.icon;
               return (
-                <Card key={step.number} className="ring-0 border border-border/80">
+                <Card key={step.number} className="border border-border/80 ring-0">
                   <CardHeader className="space-y-3 pb-2">
                     <div className="flex items-center justify-between">
                       <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
@@ -259,20 +288,71 @@ export default function HomePage() {
 
         <Separator />
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-medium tracking-wider text-primary uppercase">
+              Perbandingan ringkas
+            </p>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+              Bedanya bekerja tanpa dan dengan Pacta
+            </h2>
+          </div>
+
+          <div className="mt-8 grid gap-3 md:grid-cols-2">
+            {COMPARISONS.map((row) => (
+              <Card
+                key={row.aspect}
+                className="border border-border/80 bg-card ring-0"
+              >
+                <CardContent className="space-y-3 p-4 sm:p-5">
+                  <p className="font-heading text-sm font-semibold text-foreground">
+                    {row.aspect}
+                  </p>
+                  <div className="grid gap-2 text-xs leading-relaxed">
+                    <div className="flex items-start gap-2 rounded-md bg-muted/60 px-3 py-2 text-muted-foreground">
+                      <Minus className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        <strong className="font-medium text-foreground/80">
+                          Tanpa Pacta:
+                        </strong>{" "}
+                        {row.without}
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2 rounded-md bg-success/10 px-3 py-2 text-foreground">
+                      <CheckCircle2
+                        className="mt-0.5 size-3.5 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <strong className="font-medium text-success">
+                          Dengan Pacta:
+                        </strong>{" "}
+                        {row.withPacta}
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <Separator />
+
+        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-medium tracking-wider text-primary uppercase">
               Mengapa Pacta
             </p>
             <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Perlindungan untuk pendapatan hasil kerja Anda
+              Perlindungan nyata untuk pendapatan hasil kerja Anda
             </h2>
           </div>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {VALUES.map((value) => {
               const Icon = value.icon;
               return (
-                <Card key={value.title} className="ring-0 border border-border/80">
+                <Card key={value.title} className="border border-border/80 ring-0">
                   <CardHeader className="space-y-3 pb-2">
                     <span
                       className={`flex size-10 items-center justify-center rounded-xl ${value.tone}`}
@@ -301,7 +381,8 @@ export default function HomePage() {
             <span>— MVP Tech League 2026</span>
           </div>
           <p>
-            Semua data dan transaksi bersifat sintetis · Midtrans Sandbox
+            Seluruh data, kontrak, dan transaksi bersifat sintetis · Midtrans
+            Sandbox (tidak ada uang asli)
           </p>
         </div>
       </footer>
