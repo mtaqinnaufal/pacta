@@ -21,12 +21,13 @@ import {
   Mail,
   Plus,
   Receipt,
-  ShieldAlert,
   ShieldBan,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import { ScopeAuditPanel } from "@/components/agent/scope-audit-panel";
 
 import {
   ContractStatusBadge,
@@ -69,6 +70,7 @@ export interface ProjectDetailViewProps {
   changeOrders: ChangeOrder[];
   invoices: Invoice[];
   referenceNow: string;
+  initialTab?: "contract" | "audit" | "documents";
 }
 
 function safeFormatDate(date: string | null): string {
@@ -220,6 +222,7 @@ export function ProjectDetailView({
   changeOrders,
   invoices,
   referenceNow,
+  initialTab = "contract",
 }: ProjectDetailViewProps) {
   const [copiedPortal, setCopiedPortal] = useState(false);
 
@@ -510,8 +513,8 @@ export function ProjectDetailView({
       ) : null}
 
       {/* Tabs Utama */}
-      <Tabs defaultValue="contract" className="gap-4">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
+      <Tabs defaultValue={initialTab} className="gap-4">
+        <TabsList className="flex w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
           <TabsTrigger value="contract" className="h-8 flex-none px-3 text-xs sm:text-sm">
             <FileCheck2 className="size-3.5 shrink-0" aria-hidden="true" />
             Kontrak &amp; Pasal
@@ -564,7 +567,7 @@ export function ProjectDetailView({
                 </div>
               ) : (
                 <Tabs defaultValue="deliverables" className="gap-4">
-                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
+                  <TabsList className="flex w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
                     <TabsTrigger
                       value="deliverables"
                       className="h-7 flex-none px-2.5 text-xs"
@@ -680,93 +683,16 @@ export function ProjectDetailView({
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Audit Scope Creep (slot untuk TASK-07) */}
-        <TabsContent value="audit">
-          <Card
-            data-slot="scope-audit-slot"
-            className="border border-border/80 ring-0"
-          >
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Bot className="size-4 text-primary" aria-hidden="true" />
-                  <CardTitle className="font-heading text-base font-semibold">
-                    Audit Scope Creep &amp; Live Tool-Calling Trace
-                  </CardTitle>
-                </div>
-                <ContractStatusBadge status={activeContract?.status ?? null} />
-              </div>
-              <CardDescription className="text-xs">
-                Bandingkan permintaan klien dari WhatsApp/email terhadap klausul
-                baseline kontrak secara otomatis dengan bukti kutipan verbatim.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-border/70 bg-muted/25 p-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    Kesiapan Baseline
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                    {isBaselineLocked ? (
-                      <>
-                        <CheckCircle2
-                          className="size-4 text-success"
-                          aria-hidden="true"
-                        />
-                        Siap diaudit
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle
-                          className="size-4 text-warning-foreground"
-                          aria-hidden="true"
-                        />
-                        Belum terkunci
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border/70 bg-muted/25 p-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    Jumlah Pasal Rujukan
-                  </p>
-                  <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">
-                    {clauses.length} klausul aktif
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border/70 bg-muted/25 p-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    Sisa Kuota Revisi
-                  </p>
-                  <p
-                    className={cn(
-                      "mt-1 text-sm font-semibold tabular-nums",
-                      quota.isExhausted ? "text-destructive" : "text-foreground",
-                    )}
-                  >
-                    {quota.limit !== null
-                      ? `${Math.max(0, quota.limit - quota.used)} tersisa (${quota.label})`
-                      : "Belum ditetapkan"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-border bg-muted/25 px-6 py-10 text-center">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                  <ShieldAlert className="size-5" aria-hidden="true" />
-                </span>
-                <p className="text-sm font-medium text-foreground">
-                  Panel Audit Scope Creep akan dipasang pada TASK-07
-                </p>
-                <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Slot ini disiapkan untuk formulir input permintaan klien,
-                  streaming trace pemanggilan tool agen AI, dan tombol konfirmasi
-                  temuan menuju antrean Persetujuan HITL.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Tab 2: Audit Scope Creep (F2) */}
+        <TabsContent value="audit" data-slot="scope-audit-slot" className="min-w-0">
+          <ScopeAuditPanel
+            project={project}
+            activeContract={activeContract}
+            clausesCount={clauses.length}
+            isBaselineLocked={isBaselineLocked}
+            revisionUsed={activeContract?.revisions_used ?? 0}
+            revisionLimit={activeContract?.revision_limit ?? null}
+          />
         </TabsContent>
 
         {/* Tab 3: Change Order & Invoice */}

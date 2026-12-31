@@ -23,11 +23,23 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
 };
 
-export default async function ProjectDetailPage({ params }: PageProps) {
+export default async function ProjectDetailPage({
+  params,
+  searchParams,
+}: PageProps) {
   await connection();
-  const { id } = await params;
+  const [{ id }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const rawTab = Array.isArray(resolvedSearchParams.tab)
+    ? resolvedSearchParams.tab[0]
+    : resolvedSearchParams.tab;
+  const initialTab =
+    rawTab === "audit" || rawTab === "documents" ? rawTab : "contract";
 
   const idValidation = uuidSchema.safeParse(id);
   if (!idValidation.success) {
@@ -115,6 +127,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
       changeOrders={changeOrders}
       invoices={invoices}
       referenceNow={new Date().toISOString()}
+      initialTab={initialTab}
     />
   );
 }
