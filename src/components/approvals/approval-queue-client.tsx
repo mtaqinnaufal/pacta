@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -148,14 +148,92 @@ export function ApprovalQueueClient({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [approvals, setApprovals] =
-    useState<ApprovalListItem[]>(initialApprovals);
-  const [counts, setCounts] = useState<ApprovalCounts>(initialCounts);
+  const [refreshedData, setRefreshedData] = useState<{
+    baseApprovals: ApprovalListItem[];
+    approvals: ApprovalListItem[];
+    counts: ApprovalCounts;
+  } | null>(null);
   const [statusFilter, setStatusFilter] =
     useState<ApprovalStatusTabValue>(initialStatusFilter);
   const [actionFilter, setActionFilter] =
     useState<ApprovalActionFilterValue>(initialActionFilter);
+  const [prevInitialStatus, setPrevInitialStatus] =
+    useState<ApprovalStatusTabValue>(initialStatusFilter);
+  const [prevInitialAction, setPrevInitialAction] =
+    useState<ApprovalActionFilterValue>(initialActionFilter);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const hasMountedRef = useRef(false);
+  const baseApprovalsRef = useRef(initialApprovals);
+
+  if (prevInitialStatus !== initialStatusFilter) {
+    setPrevInitialStatus(initialStatusFilter);
+    setStatusFilter(initialStatusFilter);
+  }
+  if (prevInitialAction !== initialActionFilter) {
+    setPrevInitialAction(initialActionFilter);
+    setActionFilter(initialActionFilter);
+  }
+
+  // Utamakan server props terbaru saat referensi initialApprovals berubah
+  // (mis. setelah router.refresh() atau navigasi baru); selain itu pakai hasil
+  // penyegaran API terbaru.
+  const approvals =
+    refreshedData && refreshedData.baseApprovals === initialApprovals
+      ? refreshedData.approvals
+      : initialApprovals;
+  const counts =
+    refreshedData && refreshedData.baseApprovals === initialApprovals
+      ? refreshedData.counts
+      : initialCounts;
+
+  useEffect(() => {
+    baseApprovalsRef.current = initialApprovals;
+  }, [initialApprovals]);
+
+  // Next.js 16 <Activity> mempertahankan komponen mounted saat disembunyikan dan
+  // menjalankan ulang effect ketika halaman kembali terlihat (mis. via Link kembali
+  // ke /approvals). Segarkan data secara senyap tanpa toast.
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    async function silentRefresh() {
+      try {
+        const response = await fetch("/api/approvals", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok || cancelled) return;
+        const data = (await response.json()) as {
+          approvals?: ApprovalListItem[];
+          counts?: ApprovalCounts;
+        };
+        if (cancelled) return;
+        if (Array.isArray(data.approvals) && data.counts) {
+          setRefreshedData({
+            baseApprovals: baseApprovalsRef.current,
+            approvals: data.approvals,
+            counts: data.counts,
+          });
+        }
+        router.refresh();
+      } catch {
+        // Abaikan error abort / jaringan sementara saat sinkronisasi latar belakang.
+      }
+    }
+
+    void silentRefresh();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [router]);
 
   const syncUrl = useCallback(
     (
@@ -204,8 +282,11 @@ export function ApprovalQueueClient({
         throw new Error(data.error ?? "Gagal menyegarkan antrean persetujuan.");
       }
 
-      setApprovals(data.approvals);
-      setCounts(data.counts);
+      setRefreshedData({
+        baseApprovals: baseApprovalsRef.current,
+        approvals: data.approvals,
+        counts: data.counts,
+      });
       router.refresh();
       toast.success("Antrean persetujuan diperbarui.");
     } catch (error) {

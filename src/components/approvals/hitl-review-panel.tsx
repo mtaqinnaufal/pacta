@@ -171,6 +171,20 @@ export function HitlReviewPanel({
 
   const [approval, setApproval] = useState<ApprovalRequest>(initialApproval);
   const [versions, setVersions] = useState<ApprovalRequest[]>(versionHistory);
+  const [prevInitialApproval, setPrevInitialApproval] =
+    useState<ApprovalRequest>(initialApproval);
+  const [prevVersionHistory, setPrevVersionHistory] =
+    useState<ApprovalRequest[]>(versionHistory);
+
+  // Sinkronkan state lokal saat server props berubah (defensif terhadap <Activity> / Router Cache).
+  if (prevInitialApproval !== initialApproval) {
+    setPrevInitialApproval(initialApproval);
+    setApproval(initialApproval);
+  }
+  if (prevVersionHistory !== versionHistory) {
+    setPrevVersionHistory(versionHistory);
+    setVersions(versionHistory);
+  }
 
   const proposedObj = useMemo(
     () => asJsonRecord(approval.proposed_payload_json),
