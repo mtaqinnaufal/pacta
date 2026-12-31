@@ -25,16 +25,27 @@ export default async function AuthenticatedLayout({
   } = await supabase.auth.getUser();
 
   let profile: ProfileShellRow | null = null;
+  let pendingApprovalsCount = 0;
 
   if (user) {
-    const { data } = await supabase
-      .from("users_profiles")
-      .select("full_name, email, is_demo_account")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [profileResult, pendingCountResult] = await Promise.all([
+      supabase
+        .from("users_profiles")
+        .select("full_name, email, is_demo_account")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("approval_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "PENDING_APPROVAL"),
+    ]);
 
-    if (data) {
-      profile = data as ProfileShellRow;
+    if (profileResult.data) {
+      profile = profileResult.data as ProfileShellRow;
+    }
+    if (!pendingCountResult.error && typeof pendingCountResult.count === "number") {
+      pendingApprovalsCount = pendingCountResult.count;
     }
   }
 
@@ -51,10 +62,9 @@ export default async function AuthenticatedLayout({
   const rawEmail = profile?.email || user?.email || null;
   const userEmail = isDemoAccount ? null : rawEmail;
 
-  // Slot badge jumlah approval PENDING_APPROVAL; dihubungkan ke data HITL pada tahap F3.
   return (
     <AppShell
-      pendingApprovalsCount={0}
+      pendingApprovalsCount={pendingApprovalsCount}
       isDemoAccount={isDemoAccount}
       userName={userName}
       userEmail={userEmail}
