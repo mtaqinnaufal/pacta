@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
-import { Clock, Receipt, ShieldCheck } from "lucide-react";
+import { connection } from "next/server";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import type {
+  ApprovalActionFilterValue,
+  ApprovalCounts,
+  ApprovalListItem,
+  ApprovalProjectSummary,
+  ApprovalStatusTabValue,
+} from "@/components/approvals/approval-meta";
+import { ApprovalQueueClient } from "@/components/approvals/approval-queue-client";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+  ApprovalActionTypeFilterSchema,
+  ApprovalStatusFilterSchema,
+} from "@/lib/schemas/approval";
+import { createClient } from "@/lib/supabase/server";
+import type { ApprovalRequest } from "@/types/database";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Persetujuan HITL",
@@ -18,94 +24,103 @@ export const metadata: Metadata = {
     "Antrean persetujuan human-in-the-loop untuk Change Order dan pengingat overdue.",
 };
 
-const TAB_ITEMS = [
-  {
-    value: "all",
-    label: "Semua",
-    icon: ShieldCheck,
-    title: "Tidak ada persetujuan tertunda",
-    description:
-      "Usulan Change Order dan pengingat overdue yang dibuat agen akan muncul di sini dengan status PAUSED_FOR_HUMAN.",
-  },
-  {
-    value: "change-order",
-    label: "Change Order",
-    icon: Receipt,
-    title: "Belum ada usulan Change Order",
-    description:
-      "Saat audit menemukan permintaan di luar ruang lingkup, draf Change Order beserta kutipan pasal dan estimasi biaya akan menunggu tinjauan Anda.",
-  },
-  {
-    value: "overdue-reminder",
-    label: "Pengingat Overdue",
-    icon: Clock,
-    title: "Belum ada pengingat overdue",
-    description:
-      "Invoice UNPAID yang melewati jatuh tempo akan dikelompokkan ke tahap H+1, H+7, atau H+14 sebelum email penagihan disiapkan.",
-  },
-] as const;
+const APPROVAL_COLUMNS =
+  "id, agent_run_id, project_id, user_id, action_type, risk_level, status, version, parent_approval_id, proposed_payload_json, final_payload_json, tone_drafts_json, selected_tone, human_feedback, total_amount_idr, execution_status_json, decided_at, created_at";
 
-export default function ApprovalsPage() {
+const PROJECT_SUMMARY_COLUMNS =
+  "id, name, client_name, client_email, deadline_date, status";
+
+type PageProps = {
+  searchParams: Promise<{
+    status?: string | string[];
+    action_type?: string | string[];
+  }>;
+};
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function ApprovalsPage({ searchParams }: PageProps) {
+  await connection();
+  const resolvedParams = await searchParams;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let approvals: ApprovalListItem[] = [];
+  const counts: ApprovalCounts = {
+    total: 0,
+    pending_approval: 0,
+    approved: 0,
+    revised: 0,
+    rejected: 0,
+  };
+
+  if (user) {
+    const { data: approvalRows } = await supabase
+      .from("approval_requests")
+      .select(APPROVAL_COLUMNS)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    const rows = (approvalRows ?? []) as ApprovalRequest[];
+    const uniqueProjectIds = Array.from(
+      new Set(rows.map((row) => row.project_id)),
+    );
+
+    const projectMap = new Map<string, ApprovalProjectSummary>();
+    if (uniqueProjectIds.length > 0) {
+      const { data: projectsData } = await supabase
+        .from("projects")
+        .select(PROJECT_SUMMARY_COLUMNS)
+        .eq("user_id", user.id)
+        .in("id", uniqueProjectIds);
+
+      for (const project of (projectsData ?? []) as ApprovalProjectSummary[]) {
+        projectMap.set(project.id, project);
+      }
+    }
+
+    approvals = rows.map((row) => ({
+      ...row,
+      project: projectMap.get(row.project_id) ?? null,
+    }));
+
+    for (const row of rows) {
+      counts.total += 1;
+      if (row.status === "PENDING_APPROVAL") counts.pending_approval += 1;
+      else if (row.status === "APPROVED") counts.approved += 1;
+      else if (row.status === "REVISED") counts.revised += 1;
+      else if (row.status === "REJECTED") counts.rejected += 1;
+    }
+  }
+
+  const rawStatus = firstParam(resolvedParams.status)?.trim();
+  const parsedStatus = ApprovalStatusFilterSchema.safeParse(rawStatus);
+  const initialStatusFilter: ApprovalStatusTabValue =
+    rawStatus === "ALL"
+      ? "ALL"
+      : parsedStatus.success
+        ? parsedStatus.data
+        : counts.pending_approval > 0
+          ? "PENDING_APPROVAL"
+          : "ALL";
+
+  const rawAction = firstParam(resolvedParams.action_type)?.trim();
+  const parsedAction = ApprovalActionTypeFilterSchema.safeParse(rawAction);
+  const initialActionFilter: ApprovalActionFilterValue = parsedAction.success
+    ? parsedAction.data
+    : "ALL";
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Human-in-the-Loop"
-        title="Persetujuan HITL"
-        description="Tidak ada dokumen, tautan pembayaran, atau email yang dikirim tanpa persetujuan Anda."
-        actions={
-          <Badge
-            variant="outline"
-            className="h-7 gap-1.5 rounded-full px-3 text-xs text-muted-foreground"
-          >
-            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-            0 menunggu
-          </Badge>
-        }
-      />
-
-      <Tabs defaultValue="all" className="gap-4">
-        <TabsList className="h-9">
-          {TAB_ITEMS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="px-3 text-xs">
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {TAB_ITEMS.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <TabsContent key={tab.value} value={tab.value}>
-              <Card className="border border-border/80 ring-0">
-                <CardHeader>
-                  <CardTitle className="font-heading text-base font-semibold">
-                    Antrean {tab.label}
-                  </CardTitle>
-                  <CardDescription>
-                    Tinjau bukti pasal, sesuaikan nominal, pilih nada bahasa, lalu
-                    setujui atau minta revisi.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-                    <span className="flex size-12 items-center justify-center rounded-xl bg-success/12 text-success">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <div className="space-y-1.5">
-                      <p className="text-sm font-medium text-foreground">
-                        {tab.title}
-                      </p>
-                      <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
-                        {tab.description}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          );
-        })}
-      </Tabs>
-    </div>
+    <ApprovalQueueClient
+      initialApprovals={approvals}
+      initialCounts={counts}
+      initialStatusFilter={initialStatusFilter}
+      initialActionFilter={initialActionFilter}
+    />
   );
 }
