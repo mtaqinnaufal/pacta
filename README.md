@@ -13,7 +13,7 @@
 
 Pacta adalah aplikasi web *agentic* yang mengubah dokumen kontrak kerja (PDF/SOW) pasif menjadi aturan aktif untuk mendeteksi *scope creep*, menghitung estimasi biaya tambahan secara deterministik, menyusun draf negosiasi diplomatis dalam 3 pilihan nada bahasa Indonesia, serta mengeksekusi dokumen *Change Order*, *Invoice*, tautan pembayaran **Midtrans Sandbox**, **Client Portal** publik, dan email resmi via **Resend** setelah mendapat persetujuan manusia (*Human-in-the-Loop*).
 
-- **Live Deployment:** `https://<custom-domain-atau-vercel-url>` *(tautan produksi/custom domain akan diperbarui segera setelah deployment Vercel aktif)*
+- **Live Deployment:** `https://digitalpacta.com` *(cadangan Vercel: `https://pacta-plum.vercel.app`)*
 - **Repositori Publik:** `https://github.com/mtaqinnaufal/pacta`
 - **Status Proyek:** Siap MVP (*Tech League 2026 — Cabang Software Development, GDGoC IPB University*)
 
@@ -165,7 +165,7 @@ EVAL_BASE_URL=http://127.0.0.1:3000 node scripts/eval-scope-audit.ts
 - Konfigurasi fungsi serverless telah disediakan di [`vercel.json`](./vercel.json) dengan `maxDuration: 60` untuk rute AI, parsing PDF, persetujuan HITL, dan generator dokumen PDF (`src/app/api/agent/**/*.ts`, `src/app/api/contracts/parse/route.ts`, `src/app/api/approvals/**/route.ts`, dan `src/app/api/documents/**/route.ts`).
 - Karena Next.js 16 mengaktifkan `cacheComponents: true` pada [`next.config.ts`](./next.config.ts), aplikasi berjalan dengan runtime Node.js bawaan tanpa deklarasi `export const runtime = "nodejs"` pada rute API.
 - Atur seluruh environment variable dari `.env.example` di Vercel Project Settings, sesuaikan `NEXT_PUBLIC_APP_URL` ke domain final Anda, lalu daftarkan URL *Payment Notification Webhook* di dashboard Midtrans Sandbox ke:
-  `https://<custom-domain-atau-vercel-url>/api/webhooks/midtrans`
+  `https://digitalpacta.com/api/webhooks/midtrans`
 
 ---
 
