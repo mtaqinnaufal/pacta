@@ -7,6 +7,11 @@ import { z } from "zod";
 
 import { verifyClauseGrounding } from "@/lib/ai/grounding";
 import {
+  GEMINI_MODEL_CHAIN,
+  GEMINI_MODEL_ID,
+  isRetryableModelFailure,
+} from "@/lib/ai/model";
+import {
   calculateDeterministicQuote,
   createAuditTools,
   createInitialAuditToolState,
@@ -22,6 +27,7 @@ import {
   type AuditResultSummary,
   type AuditStreamEvent,
   type ClientRequestSourceValue,
+  type DeterministicQuote,
   type RawAuditItem,
 } from "@/lib/schemas/audit";
 import type {
@@ -32,9 +38,8 @@ import type {
   Project,
 } from "@/types/database";
 
-// Gunakan gemini-3.5-flash-lite (gemini-2.5-flash mengembalikan 404 NOT_FOUND pada API key ini).
-export const SCOPE_AUDIT_MODEL_ID = "gemini-3.5-flash-lite";
-const AI_AUDIT_TIMEOUT_MS = 28_000;
+// Rantai fallback berurutan: gemini-helium -> gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.5-flash-lite.
+export const SCOPE_AUDIT_MODEL_ID = GEMINI_MODEL_ID;
 const MAX_AGENT_STEPS = 8;
 
 const AUDIT_PLAN_TEMPLATE: PlanStep[] = [
@@ -74,7 +79,7 @@ ALUR KERJA WAJIB (URUT & DISIPLIN):
    - Jika benar-benar tidak ada pasal relevan, isi \`cited_clause_ref: null\`, \`verbatim_quote: null\`, dan gunakan \`NEEDS_HUMAN_CLARIFICATION\`.
 5. WAJIB panggil \`calculate_change_order_quote\` dengan seluruh array \`items\` hasil audit Anda. Jangan menghitung biaya atau tanggal tenggat secara mental — gunakan angka persis dari hasil tool tersebut.
 6. KEPUTUSAN LANJUTAN:
-   - Jika terdapat minimal 1 item \`OUT_OF_SCOPE_NEW_FEATURE\`, \`OUT_OF_SCOPE_EXCEEDED_REVISION\`, \`NEEDS_HUMAN_CLARIFICATION\`, atau \`confidence_score < 0.7\`: WAJIB panggil \`pause_for_human_approval\` dengan \`summary\` dan \`tone_drafts\` (3 nada Bahasa Indonesia diplomatis yang ringkas: \`warm\`, \`professional\`, \`firm\`) yang merujuk nomor pasal serta angka Rupiah & tenggat baru dari hasil \`calculate_change_order_quote\`. Kosongkan field \`items\` di \`pause_for_human_approval\` karena server otomatis memakai ulang item terverifikasi dari langkah 5.
+   - Jika terdapat minimal 1 item \`OUT_OF_SCOPE_NEW_FEATURE\`, \`OUT_OF_SCOPE_EXCEEDED_REVISION\`, \`NEEDS_HUMAN_CLARIFICATION\`, atau \`confidence_score < 0.7\`: WAJIB panggil \`pause_for_human_approval\` dengan \`summary\` dan \`tone_drafts\` (3 nada Bahasa Indonesia diplomatis yang ringkas — maksimal 2 paragraf singkat dan langsung ke inti per nada: \`warm\`, \`professional\`, \`firm\`) yang merujuk nomor pasal serta angka Rupiah & tenggat baru dari hasil \`calculate_change_order_quote\`. Kosongkan field \`items\` di \`pause_for_human_approval\` karena server otomatis memakai ulang item terverifikasi dari langkah 5.
    - Jika SELURUH item hanya \`IN_SCOPE\` atau \`REVISION_WITHIN_QUOTA\` (tanpa item berisiko), JANGAN memanggil \`pause_for_human_approval\`.
 7. Pada respons teks akhir Anda (jika tidak memanggil \`pause_for_human_approval\`), keluarkan HANYA objek JSON murni (tanpa backtick markdown) dengan format:
    {"summary":"ringkasan singkat dalam Bahasa Indonesia","items":[...]}`;
@@ -176,12 +181,40 @@ function toJsonValue(value: unknown): Json {
   return JSON.parse(JSON.stringify(value)) as Json;
 }
 
+function unwrapRootError(error: unknown): unknown {
+  let current = error;
+  const seen = new Set<unknown>();
+  while (current && typeof current === "object" && !seen.has(current)) {
+    seen.add(current);
+    const err = current as { lastError?: unknown; cause?: unknown };
+    if (err.lastError) {
+      current = err.lastError;
+      continue;
+    }
+    if (err.cause) {
+      current = err.cause;
+      continue;
+    }
+    break;
+  }
+  return current;
+}
+
 function buildHumanErrorMessage(error: unknown): {
   code: string;
   message: string;
 } {
-  if (error && typeof error === "object") {
-    const err = error as { name?: string; message?: string; statusCode?: number; status?: number };
+  const candidates = [error, unwrapRootError(error)];
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== "object") {
+      continue;
+    }
+    const err = candidate as {
+      name?: string;
+      message?: string;
+      statusCode?: number;
+      status?: number;
+    };
     const name = err.name ?? "";
     const msg = (err.message ?? "").toLowerCase();
     const status = err.statusCode ?? err.status;
@@ -201,14 +234,18 @@ function buildHumanErrorMessage(error: unknown): {
 
     if (
       status === 429 ||
+      status === 503 ||
       msg.includes("rate limit") ||
       msg.includes("quota") ||
-      msg.includes("resource_exhausted")
+      msg.includes("resource_exhausted") ||
+      msg.includes("high demand") ||
+      msg.includes("unavailable") ||
+      msg.includes("overloaded")
     ) {
       return {
         code: "AI_RATE_LIMITED",
         message:
-          "Layanan AI sedang sibuk atau mencapai batas kuota sementara. Silakan coba lagi beberapa saat lagi.",
+          "Layanan AI sedang sibuk atau mengalami lonjakan permintaan sementara. Silakan coba lagi beberapa saat lagi.",
       };
     }
   }
@@ -377,34 +414,112 @@ export async function runScopeAuditAgent(
       timestamp: new Date().toISOString(),
     });
 
-    // 5. Jalankan loop multi-step Gemini via streamText + 4 tools.
-    const streamResult = streamText({
-      model: google(SCOPE_AUDIT_MODEL_ID),
-      system: SCOPE_AUDIT_SYSTEM_PROMPT,
-      prompt: buildUserPrompt({
-        project: input.project,
-        source: input.source,
-        rawMessage: input.rawMessage,
-        additionalContext: input.additionalContext,
-      }),
-      tools,
-      // Hentikan loop segera setelah pause_for_human_approval berhasil agar tidak membuang
-      // 1 roundtrip LLM ekstra hanya untuk mengulang ringkasan JSON.
-      stopWhen: [
-        stepCountIs(MAX_AGENT_STEPS),
-        () => Boolean(toolState.pausedApprovalId),
-      ],
-      temperature: 0,
-      abortSignal: AbortSignal.timeout(AI_AUDIT_TIMEOUT_MS),
-    });
+    // 5. Jalankan loop multi-step Gemini via streamText + 4 tools dengan fallback model berurutan.
+    let finalText = "";
+    let lastModelError: unknown;
+    let backupVerifiedItems: AuditItem[] | null = null;
+    let backupQuote: DeterministicQuote | null = null;
 
-    for await (const part of streamResult.fullStream) {
-      if (part.type === "error") {
-        throw part.error;
+    for (let i = 0; i < GEMINI_MODEL_CHAIN.length; i += 1) {
+      const candidate = GEMINI_MODEL_CHAIN[i]!;
+      if (i > 0) {
+        // Reset hasil quote/verifikasi sementara sambil mempertahankan toolState
+        // agar nextStepOrder tetap naik dan baris client_requests/agent_runs tidak duplikat.
+        toolState.lastQuote = null;
+        toolState.lastVerifiedItems = null;
+      }
+
+      try {
+        const streamResult = streamText({
+          model: google(candidate.id),
+          ...(candidate.providerOptions
+            ? { providerOptions: candidate.providerOptions }
+            : {}),
+          system: SCOPE_AUDIT_SYSTEM_PROMPT,
+          prompt: buildUserPrompt({
+            project: input.project,
+            source: input.source,
+            rawMessage: input.rawMessage,
+            additionalContext: input.additionalContext,
+          }),
+          tools,
+          // Hentikan loop segera setelah pause_for_human_approval berhasil atau seluruh
+          // item in-scope sudah diverifikasi calculate_change_order_quote agar tidak
+          // membuang 1 roundtrip LLM ekstra hanya untuk mengulang ringkasan JSON.
+          stopWhen: [
+            stepCountIs(MAX_AGENT_STEPS),
+            () => Boolean(toolState.pausedApprovalId),
+            () =>
+              Boolean(
+                toolState.lastVerifiedItems &&
+                  toolState.lastVerifiedItems.length > 0 &&
+                  !requiresHumanApprovalForItems(toolState.lastVerifiedItems),
+              ),
+          ],
+          temperature: 0,
+          maxRetries: 0,
+          abortSignal: AbortSignal.timeout(candidate.auditTimeoutMs),
+        });
+
+        for await (const part of streamResult.fullStream) {
+          if (part.type === "error") {
+            throw part.error;
+          }
+        }
+
+        finalText = await streamResult.text;
+        console.info(`[scope-audit-agent] completed with model=${candidate.id}`);
+        lastModelError = undefined;
+        break;
+      } catch (err) {
+        lastModelError = err;
+        if (toolState.pausedApprovalId) {
+          console.warn(
+            `[scope-audit-agent] model=${candidate.id} threw after pause_for_human_approval persisted:`,
+            err instanceof Error ? err.message : String(err),
+          );
+          lastModelError = undefined;
+          break;
+        }
+
+        if (
+          toolState.lastVerifiedItems &&
+          toolState.lastVerifiedItems.length > 0 &&
+          !backupVerifiedItems
+        ) {
+          backupVerifiedItems = toolState.lastVerifiedItems;
+          backupQuote = toolState.lastQuote;
+        }
+
+        if (i < GEMINI_MODEL_CHAIN.length - 1 && isRetryableModelFailure(err)) {
+          const nextModel = GEMINI_MODEL_CHAIN[i + 1]!.id;
+          console.warn(
+            `[scope-audit-agent] model=${candidate.id} failed, falling back to ${nextModel}:`,
+            err instanceof Error ? err.message : String(err),
+          );
+          continue;
+        }
+
+        const recoveredItems = toolState.lastVerifiedItems ?? backupVerifiedItems;
+        if (recoveredItems && recoveredItems.length > 0) {
+          toolState.lastVerifiedItems = recoveredItems;
+          toolState.lastQuote = toolState.lastQuote ?? backupQuote;
+          console.warn(
+            `[scope-audit-agent] model=${candidate.id} failed after verified tool results; finalizing via deterministic server-side safety net:`,
+            err instanceof Error ? err.message : String(err),
+          );
+          lastModelError = undefined;
+          break;
+        }
+
+        throw err;
       }
     }
 
-    const finalText = await streamResult.text;
+    if (lastModelError) {
+      throw lastModelError;
+    }
+
     const parsedFinal = extractFinalAuditJson(finalText);
 
     // 6. Jika model sudah memanggil pause_for_human_approval, kirim hasil langsung.
@@ -478,7 +593,9 @@ export async function runScopeAuditAgent(
 
     const summary =
       parsedFinal?.summary ??
-      "Audit permintaan klien selesai berdasarkan baseline kontrak aktif.";
+      (requiresHumanApprovalForItems(verifiedItems)
+        ? `Audit selesai: ${verifiedItems.length} butir dievaluasi dan memerlukan persetujuan manusia sebelum aksi lanjutan.`
+        : `Audit selesai: ${verifiedItems.length} butir permintaan berada dalam ruang lingkup/kuota revisi kontrak aktif.`);
 
     input.emit({
       type: "step_update",
