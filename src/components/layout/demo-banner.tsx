@@ -17,9 +17,14 @@ import {
 } from "@/components/ui/dialog";
 import { DEMO_LABELS, humanizeApiError } from "@/lib/copy/labels";
 
-export function DemoBanner() {
+export function ResetDemoDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -46,7 +51,7 @@ export function DemoBanner() {
         return;
       }
 
-      setOpen(false);
+      onOpenChange(false);
       toast.success(DEMO_LABELS.resetSuccess);
       router.refresh();
     } catch {
@@ -58,6 +63,76 @@ export function DemoBanner() {
       setResetting(false);
     }
   }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (resetting) return;
+        onOpenChange(nextOpen);
+        if (!nextOpen) setErrorMessage(null);
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{DEMO_LABELS.resetDialogTitle}</DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            {DEMO_LABELS.resetDialogDescription}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="rounded-[14px] border border-border bg-card/90 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="font-semibold text-foreground">
+            {DEMO_LABELS.resetDialogListTitle}
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
+            {DEMO_LABELS.resetDialogItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+
+        {errorMessage ? (
+          <p
+            role="alert"
+            className="rounded-[14px] border border-destructive/30 bg-[var(--luar-lembut)] px-3 py-2 text-xs text-destructive"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resetting}
+              className="h-9"
+            >
+              Batal
+            </Button>
+          </DialogClose>
+          <Button
+            type="button"
+            onClick={handleReset}
+            disabled={resetting}
+            className="h-9"
+          >
+            {resetting ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="size-4" aria-hidden="true" />
+            )}
+            {resetting ? DEMO_LABELS.resetting : DEMO_LABELS.resetConfirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DemoBanner() {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -83,10 +158,7 @@ export function DemoBanner() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => {
-            setErrorMessage(null);
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
           className="h-9 w-full shrink-0 bg-card px-3.5 text-xs sm:w-auto"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
@@ -94,69 +166,7 @@ export function DemoBanner() {
         </Button>
       </section>
 
-      <Dialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          if (resetting) return;
-          setOpen(nextOpen);
-          if (!nextOpen) setErrorMessage(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{DEMO_LABELS.resetDialogTitle}</DialogTitle>
-            <DialogDescription className="leading-relaxed">
-              {DEMO_LABELS.resetDialogDescription}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="rounded-[14px] border border-border bg-card/90 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-            <p className="font-semibold text-foreground">
-              {DEMO_LABELS.resetDialogListTitle}
-            </p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4">
-              {DEMO_LABELS.resetDialogItems.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-
-          {errorMessage ? (
-            <p
-              role="alert"
-              className="rounded-[14px] border border-destructive/30 bg-[var(--luar-lembut)] px-3 py-2 text-xs text-destructive"
-            >
-              {errorMessage}
-            </p>
-          ) : null}
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={resetting}
-                className="h-9"
-              >
-                Batal
-              </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              onClick={handleReset}
-              disabled={resetting}
-              className="h-9"
-            >
-              {resetting ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RotateCcw className="size-4" aria-hidden="true" />
-              )}
-              {resetting ? DEMO_LABELS.resetting : DEMO_LABELS.resetConfirm}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResetDemoDialog open={open} onOpenChange={setOpen} />
     </>
   );
 }

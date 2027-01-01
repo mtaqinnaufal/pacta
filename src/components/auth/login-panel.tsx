@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Capi } from "@/components/mascot/capi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,6 +71,7 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
 
   const [tab, setTab] = useState<AuthTab>("masuk");
   const [demoLoading, setDemoLoading] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -261,8 +263,15 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
         </CardFooter>
       </Card>
 
-      {/* Kartu Masuk / Daftar reguler */}
-      <Card className="glass order-2 shadow-sm ring-0">
+      {/* Kartu Masuk / Daftar reguler dengan Capi mengintip dari atas kartu */}
+      <div className="relative order-2 pt-14 lg:pt-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2"
+        >
+          <Capi state="wave" coverEyes={passwordFocused} size={110} />
+        </div>
+        <Card className="glass relative pt-6 shadow-sm ring-0">
         <CardHeader className="space-y-1.5">
           <CardTitle className="font-heading text-xl font-bold tracking-tight">
             Pakai akunmu sendiri
@@ -313,6 +322,8 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
                     placeholder="Masukkan kata sandi"
                     value={loginPassword}
                     onChange={(event) => setLoginPassword(event.target.value)}
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
                     disabled={loginLoading}
                   />
                 </div>
@@ -413,6 +424,8 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
                     onChange={(event) =>
                       setRegisterPassword(event.target.value)
                     }
+                    onFocus={() => setPasswordFocused(true)}
+                    onBlur={() => setPasswordFocused(false)}
                     disabled={registerLoading}
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -451,6 +464,7 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
           Tidak ada yang terkirim ke klien tanpa izinmu.
         </CardFooter>
       </Card>
+      </div>
     </div>
   );
 }

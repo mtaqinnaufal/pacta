@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   Clock,
-  FolderKanban,
   Loader2,
   Receipt,
   RefreshCw,
@@ -15,6 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { ApprovalCard } from "@/components/approvals/approval-card";
+import { Capi } from "@/components/mascot/capi";
 import type {
   ApprovalActionFilterValue,
   ApprovalCounts,
@@ -462,10 +462,8 @@ export function ApprovalQueueClient({
       ) : (
         <Card className="border border-border/80 ring-0">
           <CardContent className="p-6 sm:p-10">
-            <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-              <span className="flex size-12 items-center justify-center rounded-xl bg-success/12 text-success">
-                <FolderKanban className="size-5" aria-hidden="true" />
-              </span>
+            <div className="flex flex-col items-center justify-center gap-4 rounded-[18px] border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
+              <Capi state="sleeping" size={112} />
               <div className="space-y-1.5">
                 <p className="font-heading text-sm font-semibold text-foreground sm:text-base">
                   {emptyCopy.title}

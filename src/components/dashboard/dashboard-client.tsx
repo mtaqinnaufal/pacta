@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { PageHeader } from "@/components/layout/page-header";
+import { Capi } from "@/components/mascot/capi";
 import {
   ContractStatusBadge,
   getRevisionQuotaMeta,
@@ -175,10 +176,15 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={DASHBOARD_COPY.pageTitle}
-        description={DASHBOARD_COPY.pageDescription}
-        actions={
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <Capi state="idle" size={76} className="hidden sm:block" />
+          <PageHeader
+            title={DASHBOARD_COPY.pageTitle}
+            description={DASHBOARD_COPY.pageDescription}
+          />
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             type="button"
             size="lg"
@@ -195,8 +201,8 @@ export function DashboardClient({
               ? DASHBOARD_COPY.checkingOverdueButton
               : DASHBOARD_COPY.checkOverdueButton}
           </Button>
-        }
-      />
+        </div>
+      </div>
 
       {overdueError ? (
         <div

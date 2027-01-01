@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { DemoLoginButton } from "@/components/landing/demo-login-button";
+import { FloatingLandingNav } from "@/components/layout/floating-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +22,6 @@ import {
   BRAND,
   DEMO_LABELS,
   LANDING_COPY,
-  NAV_LABELS,
 } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 
@@ -36,44 +36,7 @@ const VALUE_STYLES = [
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6 lg:px-8">
-        <div className="glass mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 rounded-full px-4 sm:px-5">
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-4" aria-hidden="true" />
-            </span>
-            <span
-              translate="no"
-              className="font-heading text-lg font-bold tracking-tight text-foreground"
-            >
-              {BRAND.name}
-            </span>
-          </Link>
-          <nav
-            className="flex items-center gap-1.5 sm:gap-2"
-            aria-label="Navigasi utama"
-          >
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="h-9 rounded-full px-3"
-            >
-              <Link href="/login">{NAV_LABELS.signIn}</Link>
-            </Button>
-            <DemoLoginButton
-              label={DEMO_LABELS.loginCtaShort}
-              loadingLabel={DEMO_LABELS.loginLoading}
-              size="sm"
-              showSparkle={false}
-              className="h-9 rounded-full px-3.5 text-xs sm:text-sm"
-            />
-          </nav>
-        </div>
-      </header>
+      <FloatingLandingNav />
 
       <main className="flex-1">
         <section className="relative overflow-hidden border-b border-border/60">
