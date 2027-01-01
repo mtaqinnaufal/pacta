@@ -15,7 +15,6 @@ import {
 
 import { DemoLoginButton } from "@/components/landing/demo-login-button";
 import { ResetDemoDialog } from "@/components/layout/demo-banner";
-import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BRAND, DEMO_LABELS, NAV_LABELS } from "@/lib/copy/labels";
@@ -79,12 +78,11 @@ export function FloatingLandingNav() {
       >
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex shrink-0 items-center rounded-full px-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <PactaLogoMark size={34} />
           <span
             translate="no"
-            className="font-heading text-lg font-bold tracking-tight text-foreground"
+            className="font-heading text-[1.35rem] leading-none font-semibold tracking-[-0.03em] text-foreground"
           >
             {BRAND.name}
           </span>
@@ -241,15 +239,14 @@ export function FloatingAppNav({
     <>
       <header className="sticky top-0 z-40 hidden px-4 pt-4 md:block sm:px-6 lg:px-8">
         <div className="glass-scrolled mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 rounded-full px-3.5 lg:px-4">
-          {/* Logo */}
+          {/* Wordmark */}
           <Link
             href="/dashboard"
-            className="flex shrink-0 items-center gap-2 rounded-full pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex shrink-0 items-center rounded-full px-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <PactaLogoMark size={34} />
             <span
               translate="no"
-              className="font-heading text-base font-bold tracking-tight text-foreground lg:text-lg"
+              className="font-heading text-[1.3rem] leading-none font-semibold tracking-[-0.03em] text-foreground"
             >
               {BRAND.name}
             </span>

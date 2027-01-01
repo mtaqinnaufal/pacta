@@ -223,10 +223,10 @@ export const LANDING_COPY = {
   bentoTitle: "Alat kerja yang langsung kelihatan gunanya",
   bentoDescription:
     "Semua fitur utama Pacta dirancang agar kamu cepat melihat patokan kontrak, menghitung biaya, dan mengirim balasan tanpa sungkan.",
-  bentoScrollPrevAria: "Geser daftar fitur ke kiri",
-  bentoScrollNextAria: "Geser daftar fitur ke kanan",
-  bentoScrollHint: "Geser kiri atau kanan",
-  bentoScrollRegionAria: "Daftar fitur Pacta yang bisa digeser ke kiri dan kanan",
+  bentoScrollPrevAria: "Lihat kartu fitur sebelumnya",
+  bentoScrollNextAria: "Lihat kartu fitur berikutnya",
+  bentoScrollHint: "Geser kartu ke kiri atau kanan",
+  bentoScrollRegionAria: "Tumpukan kartu fitur Pacta yang bisa digeser",
   beforeAfterTitle: "Geser untuk lihat bedanya",
   beforeAfterDescription:
     "Bandingkan alur kerja freelancer saat menanggapi permintaan tambahan dan tagihan telat tanpa Pacta vs dengan Pacta.",

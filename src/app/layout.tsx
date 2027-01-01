@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Sans, Newsreader } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { FluidBackground } from "@/components/decor/fluid-background";
@@ -9,18 +9,19 @@ import { PAGE_METADATA } from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
-  variable: "--font-bricolage",
+  variable: "--font-newsreader",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-jakarta",
+  variable: "--font-dm-sans",
 });
 
 export const metadata: Metadata = {
@@ -43,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={cn("font-sans", bricolage.variable, plusJakarta.variable)}
+      className={cn("font-sans", newsreader.variable, dmSans.variable)}
     >
       <body className="relative min-h-dvh">
         <MotionProvider>

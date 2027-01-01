@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-bricolage), system-ui, -apple-system, sans-serif;
-    --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+    --font-heading: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
+    --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
     --color-kertas: var(--kertas);
     --color-tinta: var(--tinta);
     --color-tinta-lembut: var(--tinta-lembut);
@@ -185,8 +185,11 @@
     h3,
     h4 {
         font-family: var(--font-heading);
-        letter-spacing: -0.02em;
+        letter-spacing: -0.025em;
         text-wrap: balance;
+    }
+    p {
+        text-wrap: pretty;
     }
     button,
     a,
@@ -362,29 +365,4 @@
         animation: none !important;
         transform: none !important;
     }
-}
-
-/* Scrollbar horizontal tipis dan rapi untuk rak fitur */
-.pacta-h-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(20 33 61 / 0.22) transparent;
-}
-
-.pacta-h-scroll::-webkit-scrollbar {
-    height: 7px;
-}
-
-.pacta-h-scroll::-webkit-scrollbar-track {
-    background: rgb(20 33 61 / 0.05);
-    border-radius: 999px;
-    margin-inline: 16px;
-}
-
-.pacta-h-scroll::-webkit-scrollbar-thumb {
-    background: rgb(20 33 61 / 0.22);
-    border-radius: 999px;
-}
-
-.pacta-h-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgb(43 79 224 / 0.55);
 }
