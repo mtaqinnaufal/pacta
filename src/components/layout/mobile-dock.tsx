@@ -11,7 +11,6 @@ import {
   LogOut,
   MoreHorizontal,
   RotateCcw,
-  Scale,
   ScrollText,
   SearchCheck,
   Settings,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { ResetDemoDialog } from "@/components/layout/demo-banner";
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,9 +47,7 @@ export function MobileTopBar({ isDemoAccount }: { isDemoAccount: boolean }) {
             href="/dashboard"
             className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-3.5" aria-hidden="true" />
-            </span>
+            <PactaLogoMark size={30} />
             <span
               translate="no"
               className="font-heading text-base font-bold tracking-tight text-foreground"

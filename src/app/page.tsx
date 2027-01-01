@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, Scale } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
 import { BeforeAfterSlider } from "@/components/landing/before-after-slider";
 import { DemoLoginButton } from "@/components/landing/demo-login-button";
@@ -9,6 +9,7 @@ import { MagneticButtonWrap } from "@/components/landing/magnetic-button";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { FloatingLandingNav } from "@/components/layout/floating-nav";
 import { Capi } from "@/components/mascot/capi";
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { BRAND, DEMO_LABELS, LANDING_COPY } from "@/lib/copy/labels";
@@ -120,7 +121,7 @@ export default function HomePage() {
       <footer className="border-t border-border/70 bg-card/75">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <Scale className="size-4 text-primary" aria-hidden="true" />
+            <PactaLogoMark size={24} />
             <span translate="no" className="font-semibold text-foreground">
               {BRAND.name}
             </span>

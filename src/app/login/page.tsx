@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Scale } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { LoginPanel } from "@/components/auth/login-panel";
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Button } from "@/components/ui/button";
 import { BRAND, NAV_LABELS, PAGE_METADATA } from "@/lib/copy/labels";
 
@@ -36,9 +37,7 @@ export default async function LoginPage({
           href="/"
           className="flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-            <Scale className="size-4.5" aria-hidden="true" />
-          </span>
+          <PactaLogoMark size={36} />
           <span
             translate="no"
             className="font-heading text-lg font-bold tracking-tight"

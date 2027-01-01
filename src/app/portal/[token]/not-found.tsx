@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileQuestion, Scale } from "lucide-react";
+import { FileQuestion } from "lucide-react";
+
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,9 +29,7 @@ export default function PortalNotFound() {
       <header className="border-b border-border/70 bg-card/80">
         <div className="mx-auto flex h-16 w-full max-w-4xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-4.5" aria-hidden="true" />
-            </span>
+            <PactaLogoMark size={36} />
             <span
               translate="no"
               className="font-heading text-base font-bold tracking-tight"

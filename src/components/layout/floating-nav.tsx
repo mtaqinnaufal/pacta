@@ -9,13 +9,13 @@ import {
   FlaskConical,
   LogOut,
   RotateCcw,
-  Scale,
   SearchCheck,
   Settings,
 } from "lucide-react";
 
 import { DemoLoginButton } from "@/components/landing/demo-login-button";
 import { ResetDemoDialog } from "@/components/layout/demo-banner";
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BRAND, DEMO_LABELS, NAV_LABELS } from "@/lib/copy/labels";
@@ -81,9 +81,7 @@ export function FloatingLandingNav() {
           href="/"
           className="flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-            <Scale className="size-4" aria-hidden="true" />
-          </span>
+          <PactaLogoMark size={34} />
           <span
             translate="no"
             className="font-heading text-lg font-bold tracking-tight text-foreground"
@@ -248,9 +246,7 @@ export function FloatingAppNav({
             href="/dashboard"
             className="flex shrink-0 items-center gap-2 rounded-full pr-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-4" aria-hidden="true" />
-            </span>
+            <PactaLogoMark size={34} />
             <span
               translate="no"
               className="font-heading text-base font-bold tracking-tight text-foreground lg:text-lg"
