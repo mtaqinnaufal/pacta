@@ -31,9 +31,9 @@ export default function HomePage() {
           data-slot="landing-hero"
           className="relative flex min-h-[calc(100svh-4.5rem)] flex-col justify-between border-b border-border/60"
         >
-          <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-7 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-8 lg:py-8">
-            {/* Kolom kiri (mobile: center editorial terinspirasi tampilan ringkas & fokus) */}
-            <div className="min-w-0 space-y-4 text-center sm:space-y-5 lg:text-left">
+          <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-9 px-4 pt-12 pb-8 sm:px-6 sm:pt-14 sm:pb-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-8 lg:py-8">
+            {/* Kolom kiri (mobile: center editorial proporsional dengan ruang napas lega di bawah navbar) */}
+            <div className="min-w-0 space-y-5 text-center lg:text-left">
               <h1 className="font-heading text-[clamp(2.2rem,9.2vw,4rem)] leading-[1.04] font-semibold tracking-[-0.03em] text-balance text-foreground">
                 Klien minta tambahan?{" "}
                 <span className="block italic text-primary sm:inline">
@@ -46,7 +46,7 @@ export default function HomePage() {
               </p>
 
               {/* Baris aksi tunggal yang ringkas bahkan di mobile */}
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-0.5 lg:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1 lg:justify-start">
                 <MagneticButtonWrap>
                   <DemoLoginButton
                     label={LANDING_COPY.heroPrimaryCta}
@@ -66,7 +66,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-0.5 text-[11.5px] text-muted-foreground sm:text-xs lg:justify-start">
+              <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-[11.5px] text-muted-foreground sm:text-xs lg:justify-start">
                 {LANDING_COPY.heroHighlights.map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <CheckCircle2
