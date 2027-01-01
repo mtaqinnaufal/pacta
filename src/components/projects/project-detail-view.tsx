@@ -679,11 +679,12 @@ export function ProjectDetailView({
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Audit Scope Creep (F2) */}
+        {/* Tab 2: Cek permintaan */}
         <TabsContent value="audit" data-slot="scope-audit-slot" className="min-w-0">
           <ScopeAuditPanel
             project={project}
             activeContract={activeContract}
+            clauses={clauses}
             clausesCount={clauses.length}
             isBaselineLocked={isBaselineLocked}
             revisionUsed={activeContract?.revisions_used ?? 0}

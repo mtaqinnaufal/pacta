@@ -9,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  FileText,
   Loader2,
   PauseCircle,
   RefreshCw,
@@ -19,6 +20,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CountUp } from "@/components/motion/count-up";
+import { Highlighter } from "@/components/motion/highlighter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,18 +32,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   AUDIT_COPY,
   CLIENT_REQUEST_STATUS_LABELS,
   SCOPE_CLASSIFICATION_LABELS,
   humanizeApiError,
+  humanizeAuditText,
 } from "@/lib/copy/labels";
 import { formatDateWIB, formatRupiah } from "@/lib/format";
 import {
@@ -69,27 +65,35 @@ export interface AuditResultTableProps {
 
 const CLASSIFICATION_META: Record<
   AuditClassification,
-  { label: string; className: string }
+  { label: string; badgeClass: string; cardTint: string }
 > = {
   IN_SCOPE: {
     label: SCOPE_CLASSIFICATION_LABELS.IN_SCOPE.label,
-    className: "border-success/35 bg-success/10 text-success",
+    badgeClass: "border-success/35 bg-success/10 text-success",
+    cardTint: "border-border/80 bg-card",
   },
   REVISION_WITHIN_QUOTA: {
     label: SCOPE_CLASSIFICATION_LABELS.REVISION_WITHIN_QUOTA.label,
-    className: "border-primary/35 bg-primary/10 text-primary",
+    badgeClass: "border-primary/35 bg-primary/10 text-primary",
+    cardTint: "border-border/80 bg-card",
   },
   OUT_OF_SCOPE_NEW_FEATURE: {
     label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_NEW_FEATURE.label,
-    className: "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    badgeClass:
+      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    cardTint: "border-destructive/25 bg-card",
   },
   OUT_OF_SCOPE_EXCEEDED_REVISION: {
     label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_EXCEEDED_REVISION.label,
-    className: "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    badgeClass:
+      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    cardTint: "border-destructive/25 bg-card",
   },
   NEEDS_HUMAN_CLARIFICATION: {
     label: SCOPE_CLASSIFICATION_LABELS.NEEDS_HUMAN_CLARIFICATION.label,
-    className: "border-warning/65 bg-warning/40 text-warning-foreground",
+    badgeClass:
+      "border-warning/75 bg-warning/45 text-warning-foreground",
+    cardTint: "border-warning/60 bg-card",
   },
 };
 
@@ -136,7 +140,7 @@ function GroundingBadge({ item }: { item: AuditItem }) {
         variant="outline"
         className="border-success/35 bg-success/10 text-[11px] text-success"
       >
-        <ShieldCheck className="size-3" aria-hidden="true" />
+        <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
         {AUDIT_COPY.verifiedClause}
       </Badge>
     );
@@ -146,13 +150,13 @@ function GroundingBadge({ item }: { item: AuditItem }) {
     <div className="space-y-1">
       <Badge
         variant="outline"
-        className="h-auto whitespace-normal border-warning/65 bg-warning/35 py-0.5 text-left text-[11px] leading-snug text-warning-foreground"
+        className="h-auto whitespace-normal border-warning/75 bg-warning/40 py-0.5 text-left text-[11px] leading-snug text-warning-foreground"
       >
         <ShieldX className="size-3 shrink-0" aria-hidden="true" />
         {AUDIT_COPY.unverifiedClause}
       </Badge>
       {item.grounding_warning ? (
-        <p className="text-[11px] leading-snug text-warning-foreground/90">
+        <p className="text-[11px] leading-snug text-warning-foreground">
           {humanizeApiError(item.grounding_warning, item.grounding_warning)}
         </p>
       ) : null}
@@ -170,8 +174,8 @@ function ClassificationBadge({
     <Badge
       variant="outline"
       className={cn(
-        "h-auto w-fit max-w-full whitespace-normal break-words py-0.5 text-xs font-medium leading-tight",
-        meta.className,
+        "h-auto w-fit max-w-full whitespace-normal break-words py-0.5 text-xs font-semibold leading-tight",
+        meta.badgeClass,
       )}
     >
       {meta.label}
@@ -221,7 +225,8 @@ export function AuditResultTable({
   const showHitlBanner =
     status === "PAUSED_FOR_HUMAN" && Boolean(approvalRequestId);
 
-  const showErrorState = status === "FAILED" || (Boolean(errorMessage) && !isStreaming);
+  const showErrorState =
+    status === "FAILED" || (Boolean(errorMessage) && !isStreaming);
 
   const revisionsWithinQuotaCount = items.filter(
     (item) => item.classification === "REVISION_WITHIN_QUOTA",
@@ -231,9 +236,12 @@ export function AuditResultTable({
     if (!runId || isConfirming) return;
     setIsConfirming(true);
     try {
-      const response = await fetch(`/api/agent/audit/${runId}/confirm-in-scope`, {
-        method: "POST",
-      });
+      const response = await fetch(
+        `/api/agent/audit/${runId}/confirm-in-scope`,
+        {
+          method: "POST",
+        },
+      );
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
         revisions_added?: number;
@@ -272,7 +280,7 @@ export function AuditResultTable({
       router.refresh();
     } catch {
       toast.error(
-        "Tidak dapat menghubungi server saat mengonfirmasi audit. Silakan coba lagi.",
+        "Tidak dapat menghubungi server saat mencatat hasil. Coba lagi ya.",
       );
     } finally {
       setIsConfirming(false);
@@ -317,41 +325,12 @@ export function AuditResultTable({
               variant="outline"
               size="sm"
               onClick={onRetry}
-              className="h-8 shrink-0 border-destructive/40 bg-card text-xs text-destructive hover:bg-destructive/10"
+              className="h-9 shrink-0 border-destructive/40 bg-card text-xs text-destructive hover:bg-destructive/10"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Coba cek lagi
             </Button>
           ) : null}
-        </div>
-      ) : null}
-
-      {/* Kartu Aksi saat menunggu persetujuan */}
-      {showHitlBanner ? (
-        <div
-          role="status"
-          data-slot="hitl-pause-card"
-          className="flex flex-col gap-4 rounded-[18px] border-2 border-warning/75 bg-warning/25 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-warning/75 text-warning-foreground">
-              <PauseCircle className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0 space-y-1">
-              <p className="text-sm font-semibold text-warning-foreground sm:text-base">
-                {AUDIT_COPY.hitlGateTitle}
-              </p>
-              <p className="text-xs leading-relaxed text-warning-foreground/90">
-                {AUDIT_COPY.hitlGateDescription}
-              </p>
-            </div>
-          </div>
-          <Button asChild size="sm" className="h-9 shrink-0 px-4 text-xs sm:text-sm">
-            <Link href={`/approvals/${approvalRequestId}`}>
-              {AUDIT_COPY.hitlGateButton}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </Button>
         </div>
       ) : null}
 
@@ -383,7 +362,7 @@ export function AuditResultTable({
             size="sm"
             disabled={isConfirming}
             onClick={handleConfirmInScope}
-            className="h-9 shrink-0 px-4 text-xs sm:text-sm"
+            className="h-10 shrink-0 px-4 text-xs sm:text-sm"
           >
             {isConfirming ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -403,24 +382,24 @@ export function AuditResultTable({
           <span className="font-semibold">
             {AUDIT_COPY.confirmedInScopeLabel}
           </span>
-          <span className="text-foreground/80">
+          <span className="text-foreground/85">
             — Pengecekan selesai dan jatah revisi sudah diperbarui.
           </span>
         </div>
       ) : null}
 
-      {/* Ringkasan & Hasil Pengecekan */}
-      {(summary || hasItems) ? (
+      {/* Kartu Hasil per Permintaan */}
+      {summary || hasItems ? (
         <Card className="min-w-0 max-w-full overflow-hidden border border-border/80 ring-0">
-          <CardHeader className="space-y-3 border-b border-border/60 pb-4">
+          <CardHeader className="space-y-2 border-b border-border/60 pb-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
-                <CardTitle className="font-heading text-base font-semibold">
+                <CardTitle className="font-heading text-base font-bold sm:text-lg">
                   Hasil pengecekan ({items.length} permintaan)
                 </CardTitle>
                 {summary ? (
-                  <CardDescription className="text-xs leading-relaxed text-foreground/85">
-                    {summary}
+                  <CardDescription className="text-xs leading-relaxed text-foreground/85 sm:text-sm">
+                    {humanizeAuditText(summary)}
                   </CardDescription>
                 ) : null}
               </div>
@@ -433,33 +412,134 @@ export function AuditResultTable({
                 </Badge>
               ) : null}
             </div>
+          </CardHeader>
 
-            {/* Ringkasan Hitungan Biaya */}
+          <CardContent className="min-w-0 max-w-full space-y-4 pt-4">
+            {items.length === 0 ? (
+              <p className="rounded-[14px] border border-dashed border-border bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground">
+                Belum ada hasil pengecekan untuk ditampilkan.
+              </p>
+            ) : (
+              <div className="grid gap-3">
+                {items.map((item, idx) => {
+                  const nums = getItemQuoteNumbers(item, quote);
+                  const meta = CLASSIFICATION_META[item.classification];
+                  const lowConfidence = item.confidence_score < 0.7;
+
+                  return (
+                    <article
+                      key={item.id}
+                      data-slot="audit-item-card"
+                      className={cn(
+                        "min-w-0 space-y-3 rounded-[18px] border p-4 transition-colors",
+                        meta.cardTint,
+                      )}
+                    >
+                      {/* Baris atas: Status + Biaya */}
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <ClassificationBadge
+                              classification={item.classification}
+                            />
+                            {lowConfidence ? (
+                              <Badge
+                                variant="outline"
+                                className="border-warning/70 bg-warning/35 text-[11px] text-warning-foreground"
+                              >
+                                Cek lagi, Capi agak ragu
+                              </Badge>
+                            ) : null}
+                          </div>
+                          <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
+                            {item.title}
+                          </h3>
+                        </div>
+
+                        <div className="shrink-0 sm:text-right">
+                          {nums.isBillable ? (
+                            <div className="inline-flex items-baseline gap-2 sm:block">
+                              <p className="font-heading text-lg font-extrabold tabular-nums text-primary">
+                                <CountUp value={nums.subtotalIdr} />
+                              </p>
+                              <p className="text-xs tabular-nums text-muted-foreground">
+                                {nums.hours} jam kerja
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-baseline gap-2 sm:block">
+                              <p className="font-heading text-sm font-bold text-success">
+                                Rp 0
+                              </p>
+                              <p className="text-xs tabular-nums text-muted-foreground">
+                                {nums.hours > 0
+                                  ? `${nums.hours} jam · termasuk`
+                                  : "Termasuk kontrak"}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Alasan singkat */}
+                      <p className="text-xs leading-relaxed text-foreground/85 sm:text-sm">
+                        {humanizeAuditText(item.rationale || item.summary)}
+                      </p>
+
+                      {/* Kutipan pasal + sapuan stabilo */}
+                      <div className="space-y-2 rounded-[14px] border border-border/65 bg-muted/25 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <FileText
+                              className="size-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                            {item.cited_clause_ref ? (
+                              <Badge
+                                variant="outline"
+                                className="border-primary/25 bg-card text-[11px] font-semibold text-primary"
+                              >
+                                {item.cited_clause_ref}
+                              </Badge>
+                            ) : (
+                              <span className="text-[11px] text-muted-foreground">
+                                Tanpa rujukan pasal
+                              </span>
+                            )}
+                          </div>
+                          <GroundingBadge item={item} />
+                        </div>
+
+                        {item.verbatim_quote ? (
+                          <Highlighter
+                            active
+                            block
+                            delay={Math.min(idx * 0.1, 0.3)}
+                            className="text-xs leading-relaxed"
+                          >
+                            &ldquo;{item.verbatim_quote}&rdquo;
+                          </Highlighter>
+                        ) : null}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Ringkasan Total Biaya & Tenggat */}
             {hasQuoteBillable && quote ? (
               <div
                 data-slot="deterministic-quote-summary"
-                className="grid gap-2.5 rounded-[14px] border border-primary/25 bg-accent/45 p-3 sm:grid-cols-2 lg:grid-cols-4"
+                className="grid gap-3 rounded-[18px] border border-primary/25 bg-accent/55 p-4 sm:grid-cols-2 lg:grid-cols-4"
               >
                 <div className="space-y-0.5">
-                  <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Clock className="size-3" aria-hidden="true" />
-                    Perkiraan jam kerja
-                  </p>
-                  <p className="font-heading text-base font-semibold tabular-nums text-foreground">
-                    {quote.total_hours} jam
-                  </p>
-                  <p className="text-[11px] tabular-nums text-muted-foreground">
-                    Tarif: {formatRupiah(quote.hourly_rate_idr)}/jam
-                  </p>
-                </div>
-
-                <div className="space-y-0.5">
-                  <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Wallet className="size-3" aria-hidden="true" />
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Wallet className="size-3.5 text-primary" aria-hidden="true" />
                     Total biaya tambahan
                   </p>
-                  <p className="font-heading text-base font-semibold tabular-nums text-primary">
-                    {formatRupiah(quote.total_amount_idr)}
+                  <p className="font-heading text-xl font-extrabold tabular-nums text-primary">
+                    <CountUp value={quote.total_amount_idr} />
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {quote.hourly_rate_source === "CONTRACT_OVERTIME_RATE"
@@ -469,11 +549,24 @@ export function AuditResultTable({
                 </div>
 
                 <div className="space-y-0.5">
-                  <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Calendar className="size-3" aria-hidden="true" />
-                    Tambahan hari kerja
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="size-3.5 text-primary" aria-hidden="true" />
+                    Perkiraan jam kerja
                   </p>
-                  <p className="font-heading text-base font-semibold tabular-nums text-foreground">
+                  <p className="font-heading text-lg font-bold tabular-nums text-foreground">
+                    {quote.total_hours} jam
+                  </p>
+                  <p className="text-[11px] tabular-nums text-muted-foreground">
+                    Tarif {formatRupiah(quote.hourly_rate_idr)}/jam
+                  </p>
+                </div>
+
+                <div className="space-y-0.5">
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Calendar className="size-3.5 text-primary" aria-hidden="true" />
+                    Tambahan waktu
+                  </p>
+                  <p className="font-heading text-lg font-bold tabular-nums text-foreground">
                     +{quote.added_workdays} hari kerja
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -482,11 +575,11 @@ export function AuditResultTable({
                 </div>
 
                 <div className="space-y-0.5">
-                  <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Calendar className="size-3" aria-hidden="true" />
+                  <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <Calendar className="size-3.5 text-primary" aria-hidden="true" />
                     Tenggat baru
                   </p>
-                  <p className="font-heading text-base font-semibold text-foreground">
+                  <p className="font-heading text-lg font-bold text-foreground">
                     {safeFormatDeadline(quote.new_deadline_date)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
@@ -495,213 +588,39 @@ export function AuditResultTable({
                 </div>
               </div>
             ) : null}
-          </CardHeader>
 
-          <CardContent className="min-w-0 max-w-full pt-4">
-            {items.length === 0 ? (
-              <p className="rounded-[14px] border border-dashed border-border bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground">
-                Belum ada hasil pengecekan untuk ditampilkan.
-              </p>
-            ) : (
-              <>
-                {/* Desktop: Tabel Penuh */}
-                <div className="hidden overflow-x-auto md:block">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[22%] min-w-[190px]">
-                          Permintaan
-                        </TableHead>
-                        <TableHead className="w-[22%] min-w-[200px]">
-                          Status
-                        </TableHead>
-                        <TableHead className="w-[32%] min-w-[240px]">
-                          Kutipan pasal
-                        </TableHead>
-                        <TableHead className="w-[10%] text-right">
-                          Keyakinan
-                        </TableHead>
-                        <TableHead className="w-[14%] min-w-[120px] text-right">
-                          Perkiraan biaya
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((item) => {
-                        const nums = getItemQuoteNumbers(item, quote);
-                        const confidencePct = Math.round(
-                          item.confidence_score * 100,
-                        );
-                        return (
-                          <TableRow key={item.id} className="align-top">
-                            <TableCell className="whitespace-normal">
-                              <div className="space-y-1">
-                                <p className="text-sm font-semibold text-foreground">
-                                  {item.title}
-                                </p>
-                                <p className="text-xs leading-relaxed text-muted-foreground">
-                                  {item.summary}
-                                </p>
-                                <p className="text-[11px] leading-relaxed text-foreground/80">
-                                  <span className="font-medium">Alasan:</span>{" "}
-                                  {item.rationale}
-                                </p>
-                              </div>
-                            </TableCell>
-                            <TableCell className="whitespace-normal">
-                              <ClassificationBadge
-                                classification={item.classification}
-                              />
-                            </TableCell>
-                            <TableCell className="whitespace-normal">
-                              <div className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {item.cited_clause_ref ? (
-                                    <Badge
-                                      variant="outline"
-                                      className="border-primary/25 text-[11px] text-primary"
-                                    >
-                                      {item.cited_clause_ref}
-                                    </Badge>
-                                  ) : (
-                                    <span className="text-[11px] text-muted-foreground italic">
-                                      Tanpa rujukan pasal
-                                    </span>
-                                  )}
-                                </div>
-                                {item.verbatim_quote ? (
-                                  <blockquote className="rounded-r-md border-l-2 border-primary/40 bg-muted/45 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground italic">
-                                    &ldquo;{item.verbatim_quote}&rdquo;
-                                  </blockquote>
-                                ) : null}
-                                <GroundingBadge item={item} />
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              <span
-                                className={cn(
-                                  "text-sm font-semibold",
-                                  confidencePct < 70
-                                    ? "text-warning-foreground"
-                                    : "text-foreground",
-                                )}
-                              >
-                                {confidencePct}%
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {nums.isBillable ? (
-                                <div className="space-y-0.5">
-                                  <p className="text-sm font-semibold text-foreground">
-                                    {formatRupiah(nums.subtotalIdr)}
-                                  </p>
-                                  <p className="text-[11px] text-muted-foreground">
-                                    {nums.hours} jam
-                                  </p>
-                                </div>
-                              ) : (
-                                <div className="space-y-0.5">
-                                  <p className="text-xs font-medium text-success">
-                                    Rp 0
-                                  </p>
-                                  <p className="text-[11px] text-muted-foreground">
-                                    {nums.hours} jam
-                                  </p>
-                                </div>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+            {/* Banner Aksi Menunggu Persetujuan */}
+            {showHitlBanner ? (
+              <div
+                role="status"
+                data-slot="hitl-pause-card"
+                className="flex flex-col gap-4 rounded-[18px] border-2 border-warning/80 bg-warning/30 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-warning text-warning-foreground">
+                    <PauseCircle className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-heading text-sm font-bold text-warning-foreground sm:text-base">
+                      {AUDIT_COPY.hitlGateTitle}
+                    </p>
+                    <p className="text-xs leading-relaxed text-warning-foreground/90">
+                      {AUDIT_COPY.hitlGateDescription}
+                    </p>
+                  </div>
                 </div>
-
-                {/* Mobile: Kartu Bertumpuk */}
-                <div className="space-y-3 md:hidden">
-                  {items.map((item) => {
-                    const nums = getItemQuoteNumbers(item, quote);
-                    const confidencePct = Math.round(
-                      item.confidence_score * 100,
-                    );
-                    return (
-                      <div
-                        key={item.id}
-                        className="min-w-0 max-w-full space-y-3 rounded-lg border border-border/80 bg-muted/15 p-3.5"
-                      >
-                        <div className="space-y-2">
-                          <ClassificationBadge
-                            classification={item.classification}
-                          />
-                          <div className="space-y-1">
-                            <p className="text-sm font-semibold text-foreground">
-                              {item.title}
-                            </p>
-                            <p className="text-xs leading-relaxed text-muted-foreground">
-                              {item.summary}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5 rounded-md border border-border/60 bg-background/80 p-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            {item.cited_clause_ref ? (
-                              <Badge
-                                variant="outline"
-                                className="border-primary/25 text-[11px] text-primary"
-                              >
-                                {item.cited_clause_ref}
-                              </Badge>
-                            ) : (
-                              <span className="text-[11px] text-muted-foreground italic">
-                                Tanpa rujukan pasal
-                              </span>
-                            )}
-                            <span
-                              className={cn(
-                                "text-[11px] font-semibold tabular-nums",
-                                confidencePct < 70
-                                  ? "text-warning-foreground"
-                                  : "text-foreground",
-                              )}
-                            >
-                              Keyakinan {confidencePct}%
-                            </span>
-                          </div>
-                          {item.verbatim_quote ? (
-                            <blockquote className="rounded-r-md border-l-2 border-primary/40 bg-muted/45 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground italic">
-                              &ldquo;{item.verbatim_quote}&rdquo;
-                            </blockquote>
-                          ) : null}
-                          <GroundingBadge item={item} />
-                        </div>
-
-                        <p className="text-xs leading-relaxed text-foreground/85">
-                          <span className="font-semibold">Alasan:</span>{" "}
-                          {item.rationale}
-                        </p>
-
-                        <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs">
-                          <span className="text-muted-foreground">
-                            Estimasi: <strong className="tabular-nums text-foreground">{nums.hours} jam</strong>
-                          </span>
-                          <span
-                            className={cn(
-                              "font-heading text-sm font-semibold tabular-nums",
-                              nums.isBillable ? "text-primary" : "text-success",
-                            )}
-                          >
-                            {nums.isBillable
-                              ? formatRupiah(nums.subtotalIdr)
-                              : "Rp 0"}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+                <Button
+                  asChild
+                  size="default"
+                  className="h-11 shrink-0 rounded-full px-5 text-sm font-semibold shadow-sm"
+                >
+                  <Link href={`/approvals/${approvalRequestId}`}>
+                    {AUDIT_COPY.hitlGateButton}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

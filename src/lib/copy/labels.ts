@@ -536,13 +536,53 @@ export const DASHBOARD_COPY = {
 
 export const WIZARD_COPY = {
   analyzingMessages: [
-    "Membaca dokumenmu…",
-    "Mencari hasil kerja yang dijanjikan…",
-    "Mencari aturan revisi dan pembayaran…",
+    "Membaca dokumenmu",
+    "Mencari hasil kerja yang dijanjikan",
+    "Mencari aturan revisi dan pembayaran",
   ],
   lockButton: "Kunci kontrak",
   lockingButton: "Mengunci kontrak…",
   lockHint: "Setelah dikunci, Pacta memakai ini sebagai patokan.",
+} as const;
+
+export const CAPI_THINKING_COPY = {
+  sseStartBubble: "Oke, aku baca dulu pesannya",
+  sseSteps: {
+    1: "Membaca pesan klien",
+    2: "Membuka kontrakmu",
+    3: "Menghitung sisa jatah revisi",
+    4: "Mencocokkan tiap permintaan dengan kontrak",
+    5: "Menghitung biaya dan tambahan waktu",
+    6: "Sudah siap, cek dulu ya",
+  } as Record<number, string>,
+  sseToolMessages: {
+    query_project_contract_baseline: "Membuka kontrakmu",
+    get_revision_and_change_history: "Menghitung sisa jatah revisi",
+    calculate_change_order_quote: "Menghitung biaya dan tambahan waktu",
+    pause_for_human_approval: "Sudah siap, cek dulu ya",
+  } as Record<string, string>,
+  sseSafeResultBubble: "Aman, ini masih termasuk",
+  sseApprovalNeededBubble: "Sudah siap, cek dulu ya",
+  sseErrorBubble: "Aku tersandung di sini. Coba sekali lagi?",
+  slowWarning12s: "Masih kuperiksa, sebentar lagi.",
+  slowWarning30s: "Server AI sedang ramai, aku coba terus.",
+  contractSheetTitle: "Patokan kontrak",
+  contractSheetWaiting: "Membuka isi kontrakmu…",
+  contractSheetMatched: "Pasal yang cocok ditemukan",
+  contractSheetEmpty: "Belum ada pasal yang disorot.",
+  indeterminate: {
+    parseContract: [
+      "Membaca dokumenmu",
+      "Mencari hasil kerja yang dijanjikan",
+      "Mencari aturan revisi dan pembayaran",
+    ],
+    reviseProposal: ["Membaca catatanmu", "Menyusun ulang usulan"],
+    checkOverdue: [
+      "Mencari tagihan lewat jatuh tempo",
+      "Menyiapkan pengingat",
+    ],
+    approveAndSend: ["Menyiapkan dokumen", "Mengirim ke klien"],
+  },
 } as const;
 
 export const PORTAL_COPY = {
@@ -655,5 +695,32 @@ export function humanizeApiError(
     /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
     "terkait",
   );
+  return cleaned;
+}
+
+const AUDIT_PROSE_REPLACEMENTS: ReadonlyArray<[RegExp, string]> = [
+  [/\bOUT_OF_SCOPE_EXCEEDED_REVISION\b/g, "jatah revisi habis, bisa ditagih"],
+  [/\bOUT_OF_SCOPE_NEW_FEATURE\b/g, "fitur baru, bisa ditagih"],
+  [/\bREVISION_WITHIN_QUOTA\b/g, "masih jatah revisi"],
+  [/\bNEEDS_HUMAN_CLARIFICATION\b/g, "perlu kamu cek"],
+  [/\bIN_SCOPE\b/g, "sudah termasuk kontrak"],
+  [/\s*\(revisions_remaining\)/gi, ""],
+  [/\brevisions_remaining\b/gi, "sisa jatah revisi"],
+  [/\bChange\s+Order\b/gi, "tambahan kerja"],
+  [/\bscope\s+creep\b/gi, "kerjaan tambahan di luar kontrak"],
+  [/\bACTIVE_BASELINE\b/g, "kontrak terkunci"],
+  [/\bSOW\b/g, "kontrak"],
+];
+
+/**
+ * Membersihkan istilah teknis/enum mentah yang kadang muncul di ringkasan atau alasan
+ * hasil AI tanpa mengubah data asli di server maupun kontrak API.
+ */
+export function humanizeAuditText(text: string | null | undefined): string {
+  if (!text) return "";
+  let cleaned = text.trim();
+  for (const [pattern, replacement] of AUDIT_PROSE_REPLACEMENTS) {
+    cleaned = cleaned.replace(pattern, replacement);
+  }
   return cleaned;
 }
