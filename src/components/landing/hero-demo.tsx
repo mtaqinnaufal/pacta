@@ -1,20 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { FileText, MessageSquare, ShieldCheck } from "lucide-react";
+import { Check, FileText, ShieldCheck } from "lucide-react";
 
 import { StickyNote } from "@/components/decor/sticky-note";
 import { Capi, type CapiState } from "@/components/mascot/capi";
 import { CountUp } from "@/components/motion/count-up";
 import { Highlighter } from "@/components/motion/highlighter";
-import { Badge } from "@/components/ui/badge";
 import { LANDING_COPY } from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 
 type HeroDemoCase = {
   id: string;
   chipLabel: string;
+  shortLabel: string;
   chatText: string;
   capiState: CapiState;
   capiLine: string;
@@ -31,66 +31,96 @@ const DEMO_CASES: readonly HeroDemoCase[] = [
   {
     id: "payment",
     chipLabel: "1. Pembayaran online",
+    shortLabel: "1. Pembayaran",
     chatText:
       "“Sekalian tambahin pembayaran online dan ekspor Excel ya, masih satu proyek kan?”",
     capiState: "waiting",
     capiLine: "Ketemu di Pasal 3 — ini di luar kontrak awal.",
     verdictLabel: "Fitur baru, bisa ditagih",
-    verdictClass:
-      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    verdictClass: "bg-[var(--luar-lembut)] text-destructive",
     clauseRef: "Pasal 3 · Tidak termasuk",
     clauseQuote:
-      "“Fitur pembayaran online dan ekspor laporan Excel/CSV tidak termasuk dalam ruang lingkup kerja awal.”",
+      "“Fitur pembayaran online dan ekspor laporan Excel/CSV tidak termasuk ruang lingkup kerja awal.”",
     costIdr: 2_800_000,
     addedDaysLabel: "+3 hari kerja",
-    footerLabel: "Menunggu keputusanmu · belum ada email terkirim",
+    footerLabel: "Menunggu izinmu · belum ada email terkirim",
   },
   {
     id: "typo",
     chipLabel: "2. Perbaiki typo",
+    shortLabel: "2. Typo",
     chatText:
       "“Mas, tolong benerin typo alamat toko di bagian footer ya, masih masuk revisi kan?”",
     capiState: "happy",
     capiLine: "Aman! Ini masih termasuk hasil kerja di kontrak.",
     verdictLabel: "Sudah termasuk",
-    verdictClass: "border-success/35 bg-success/10 text-success",
+    verdictClass: "bg-success/12 text-success",
     clauseRef: "Pasal 2 · Hasil kerja",
     clauseQuote:
-      "“Implementasi 5 halaman website termasuk penyesuaian konten teks final sebelum serah terima.”",
+      "“Implementasi 5 halaman website termasuk penyesuaian teks final sebelum serah terima.”",
     costIdr: 0,
     addedDaysLabel: "0 hari tambahan",
-    footerLabel: "Bisa langsung dicatat tanpa tagihan tambahan",
+    footerLabel: "Dicatat tanpa tagihan tambahan",
   },
   {
     id: "revision",
     chipLabel: "3. Rombak desain",
+    shortLabel: "3. Rombak",
     chatText:
       "“Tim kami berubah pikiran, mau rombak ulang seluruh hero dan ganti tema gelap ya.”",
     capiState: "counting",
-    capiLine: "Jatah 2× revisi sudah habis — hitung dari tarif lembur.",
-    verdictLabel: "Jatah revisi habis, bisa ditagih",
-    verdictClass:
-      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    capiLine: "Jatah 2× revisi habis — hitung dari tarif kontrak.",
+    verdictLabel: "Jatah revisi habis",
+    verdictClass: "bg-[var(--luar-lembut)] text-destructive",
     clauseRef: "Pasal 4 · Aturan revisi",
     clauseQuote:
-      "“Harga mencakup maksimal 2 kali revisi desain. Revisi ketiga dan seterusnya dikenakan Rp350.000/jam.”",
+      "“Harga mencakup maksimal 2 kali revisi desain. Revisi ketiga dikenakan Rp350.000/jam.”",
     costIdr: 2_100_000,
     addedDaysLabel: "+2 hari kerja",
-    footerLabel: "3 pilihan gaya bahasa siap kamu tinjau dulu",
+    footerLabel: "3 pilihan gaya bahasa siap kamu tinjau",
   },
 ] as const;
 
 export function HeroDemo() {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const [selectedId, setSelectedId] = useState<string>(DEMO_CASES[0]!.id);
+  const [selectedIdx, setSelectedIdx] = useState<number>(0);
+  const [paused, setPaused] = useState<boolean>(false);
 
-  const activeCase =
-    DEMO_CASES.find((item) => item.id === selectedId) ?? DEMO_CASES[0]!;
+  // Putar otomatis pelan agar hero terasa hidup, berhenti langsung saat disentuh/diarahkan
+  useEffect(() => {
+    if (prefersReducedMotion || paused) return;
+    const id = window.setInterval(() => {
+      setSelectedIdx((prev) => (prev + 1) % DEMO_CASES.length);
+    }, 5200);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, paused]);
+
+  const activeCase = DEMO_CASES[selectedIdx] ?? DEMO_CASES[0]!;
+
+  function handleSelect(index: number) {
+    setPaused(true);
+    setSelectedIdx(index);
+  }
 
   return (
-    <div className="relative min-w-0">
-      {/* Catatan tempel hias yang bisa digeser (desktop lebar saja, duduk rapi di atas kartu tanpa menimpa badge) */}
-      <div className="pointer-events-none absolute -top-12 right-5 z-20 hidden xl:block">
+    <div
+      className="relative mx-auto w-full max-w-[540px] min-w-0 lg:max-w-none"
+      onMouseEnter={() => setPaused(true)}
+      onFocusCapture={() => setPaused(true)}
+    >
+      {/* Lapisan kertas kontrak miring tipis di belakang (kedalaman meja kerja) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-2 -bottom-2.5 top-3 hidden -rotate-[1.75deg] rounded-[24px] border border-primary/15 bg-card/70 shadow-sm sm:block"
+      >
+        <div className="flex items-center justify-between px-5 pt-3 text-[10px] font-semibold tracking-wide text-primary/45">
+          <span>KONTRAK TERKUNCI · KOPINUSANTARA.PDF</span>
+          <span>PASAL 1–7</span>
+        </div>
+      </div>
+
+      {/* Catatan tempel kuning yang bisa digeser (desktop lebar) */}
+      <div className="pointer-events-none absolute -top-9 right-4 z-20 hidden xl:block">
         <div className="pointer-events-auto">
           <StickyNote
             text="Pasal 4: maks 2× revisi"
@@ -100,35 +130,35 @@ export function HeroDemo() {
         </div>
       </div>
 
+      {/* Kartu stempel kecil mengambang lembut di bawah kartu (desktop lebar, tidak menimpa teks) */}
+      {!prefersReducedMotion ? (
+        <motion.div
+          aria-hidden="true"
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute -bottom-9 left-4 z-20 hidden items-center gap-2 rounded-[10px] border border-success/30 bg-card/95 px-3 py-1.5 text-[11px] font-semibold text-success shadow-md backdrop-blur-sm xl:flex"
+        >
+          <span className="flex size-5 items-center justify-center rounded-[5px] bg-success/12">
+            <Check className="size-3.5" strokeWidth={2.5} />
+          </span>
+          <span>Kutipan cocok dengan kontrak</span>
+        </motion.div>
+      ) : null}
+
+      {/* Panggung Interaktif Utama (proporsional & pas dalam 1 layar) */}
       <div
         data-slot="hero-interactive-demo"
-        className="overflow-hidden rounded-[26px] border border-border/85 bg-card shadow-md"
+        className="relative z-10 overflow-hidden rounded-[22px] border border-border/85 bg-card shadow-[0_20px_50px_-24px_rgba(20,33,61,0.22)]"
       >
-        {/* Header demo + tombol pilih 3 chat contoh */}
-        <div className="space-y-3 border-b border-border/70 bg-muted/30 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <MessageSquare
-                className="size-3.5 text-primary"
-                aria-hidden="true"
-              />
-              Pilih chat klien untuk lihat hasilnya
-            </span>
-            <Badge
-              variant="outline"
-              className="border-primary/25 bg-card text-[11px] font-semibold text-primary"
-            >
-              {LANDING_COPY.demoBadge}
-            </Badge>
-          </div>
-
+        {/* Bar tab atas: 3 chat contoh (bentuk tab kertas, bukan kapsul) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/35 px-3.5 py-2.5 sm:px-4 sm:py-3">
           <div
             role="tablist"
             aria-label="Pilih contoh chat klien"
-            className="flex flex-wrap gap-1.5"
+            className="flex flex-wrap items-center gap-1"
           >
-            {DEMO_CASES.map((item) => {
-              const active = item.id === activeCase.id;
+            {DEMO_CASES.map((item, idx) => {
+              const active = idx === selectedIdx;
               return (
                 <button
                   key={item.id}
@@ -136,31 +166,40 @@ export function HeroDemo() {
                   role="tab"
                   aria-selected={active}
                   data-slot={`hero-demo-tab-${item.id}`}
-                  onClick={() => setSelectedId(item.id)}
+                  onClick={() => handleSelect(idx)}
                   className={cn(
-                    "relative min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative min-h-8 rounded-[8px] px-2.5 py-1 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 sm:text-xs",
                     active
                       ? "text-primary-foreground"
-                      : "border border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                      : "text-muted-foreground hover:bg-card hover:text-foreground",
                   )}
                 >
                   {active ? (
                     <motion.span
-                      layoutId="hero-demo-chip-bg"
+                      layoutId="hero-demo-tab-bg"
                       aria-hidden="true"
                       transition={
                         prefersReducedMotion
                           ? { duration: 0 }
-                          : { type: "spring", stiffness: 360, damping: 28 }
+                          : { type: "spring", stiffness: 380, damping: 30 }
                       }
-                      className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                      className="absolute inset-0 rounded-[8px] bg-primary shadow-xs"
                     />
                   ) : null}
-                  <span className="relative z-10">{item.chipLabel}</span>
+                  <span className="relative z-10 sm:hidden">
+                    {item.shortLabel}
+                  </span>
+                  <span className="relative z-10 hidden sm:inline">
+                    {item.chipLabel}
+                  </span>
                 </button>
               );
             })}
           </div>
+
+          <span className="hidden rounded-[6px] bg-accent px-2 py-0.5 text-[10px] font-bold tracking-tight text-primary sm:inline-block">
+            {LANDING_COPY.demoBadge}
+          </span>
         </div>
 
         {/* Isi hasil interaktif */}
@@ -168,51 +207,55 @@ export function HeroDemo() {
           <motion.div
             key={activeCase.id}
             initial={
-              prefersReducedMotion
-                ? { opacity: 1 }
-                : { opacity: 0, y: 6 }
+              prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6 }
             }
             animate={{ opacity: 1, y: 0 }}
             exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -6 }
+              prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -5 }
             }
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-4 p-4 sm:p-5"
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="space-y-3 p-3.5 sm:space-y-3.5 sm:p-4.5"
           >
-            {/* Gelembung chat klien */}
-            <div className="rounded-[18px] rounded-tl-[6px] border border-border/75 bg-muted/45 px-4 py-3">
-              <p className="text-[11px] font-medium text-muted-foreground">
-                Chat masuk dari klien
-              </p>
-              <p className="mt-1 text-sm font-medium leading-relaxed text-foreground">
+            {/* Gelembung chat masuk dari klien */}
+            <div className="rounded-[14px] rounded-tl-[4px] border border-border/75 bg-muted/40 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold text-muted-foreground">
+                  Chat masuk dari klien
+                </p>
+                <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-bold text-primary sm:hidden">
+                  {LANDING_COPY.demoBadge}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs font-medium leading-relaxed text-foreground sm:text-sm">
                 {activeCase.chatText}
               </p>
             </div>
 
-            {/* Reaksi Capi + status klasifikasi */}
-            <div className="flex flex-col items-center gap-3 rounded-[18px] border border-primary/20 bg-accent/45 p-3.5 text-center sm:flex-row sm:text-left">
-              <Capi state={activeCase.capiState} size={76} />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <Badge
-                  variant="outline"
+            {/* Reaksi Capi + status indeks (tanpa kapsul pill) */}
+            <div className="flex items-center gap-3 rounded-[16px] border border-primary/15 bg-accent/45 px-3 py-2.5 sm:px-3.5">
+              <Capi
+                state={activeCase.capiState}
+                size={64}
+                className="shrink-0"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <span
                   className={cn(
-                    "text-xs font-semibold",
+                    "inline-block rounded-[6px] px-2 py-0.5 text-[11px] font-bold tracking-[-0.01em]",
                     activeCase.verdictClass,
                   )}
                 >
                   {activeCase.verdictLabel}
-                </Badge>
-                <p className="font-heading text-sm font-bold leading-snug text-foreground">
+                </span>
+                <p className="font-heading text-xs font-bold leading-snug text-foreground sm:text-sm">
                   “{activeCase.capiLine}”
                 </p>
               </div>
             </div>
 
-            {/* Kutipan pasal dengan sapuan stabilo */}
-            <div className="space-y-1.5 rounded-[16px] border border-border/80 bg-muted/20 p-3.5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+            {/* Kutipan pasal + sapuan stabilo */}
+            <div className="space-y-1.5 rounded-[14px] border border-border/75 bg-muted/20 p-3">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary">
                 <FileText className="size-3.5 shrink-0" aria-hidden="true" />
                 {activeCase.clauseRef}
               </p>
@@ -221,40 +264,31 @@ export function HeroDemo() {
                 active
                 block
                 delay={0.08}
-                className="text-xs leading-relaxed sm:text-sm"
+                className="text-xs leading-relaxed"
               >
                 {activeCase.clauseQuote}
               </Highlighter>
             </div>
 
-            {/* Estimasi biaya & tambahan hari */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-[14px] border border-border/80 bg-card p-3">
-                <p className="text-[11px] text-muted-foreground">
-                  {LANDING_COPY.previewCostLabel}
-                </p>
-                <p
+            {/* Bar ringkasan biaya + waktu + pagar izin dalam 1 baris padat */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-primary/20 bg-accent/55 px-3.5 py-2.5">
+              <div className="flex items-baseline gap-2.5">
+                <span
                   className={cn(
-                    "mt-1 font-heading text-lg font-extrabold tabular-nums",
+                    "font-heading text-base font-extrabold tabular-nums sm:text-lg",
                     activeCase.costIdr > 0 ? "text-primary" : "text-success",
                   )}
                 >
                   <CountUp value={activeCase.costIdr} />
-                </p>
-              </div>
-              <div className="rounded-[14px] border border-border/80 bg-card p-3">
-                <p className="text-[11px] text-muted-foreground">
-                  {LANDING_COPY.previewDeadlineLabel}
-                </p>
-                <p className="mt-1 font-heading text-lg font-bold text-foreground">
+                </span>
+                <span className="text-xs font-semibold text-foreground/80">
                   {activeCase.addedDaysLabel}
-                </p>
+                </span>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-[14px] bg-accent/65 px-3.5 py-2.5 text-xs font-semibold text-accent-foreground">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span>{activeCase.footerLabel}</span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent-foreground">
+                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{activeCase.footerLabel}</span>
+              </span>
             </div>
           </motion.div>
         </AnimatePresence>

@@ -19,7 +19,6 @@ import {
 import { Highlighter } from "@/components/motion/highlighter";
 import { Reveal } from "@/components/motion/reveal";
 import { Stamp } from "@/components/motion/stamp";
-import { Badge } from "@/components/ui/badge";
 import { LANDING_COPY } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -141,12 +140,9 @@ function SceneVisual({
               Kontrak terkunci · Pasal 3
             </span>
             {activeStep >= 2 ? (
-              <Badge
-                variant="outline"
-                className="border-destructive/35 bg-[var(--luar-lembut)] text-[10px] text-destructive"
-              >
+              <span className="rounded-[6px] bg-[var(--luar-lembut)] px-2 py-0.5 text-[10px] font-bold text-destructive">
                 Tidak termasuk
-              </Badge>
+              </span>
             ) : null}
           </div>
           <Highlighter active={activeStep >= 2} block className="text-xs leading-relaxed">
@@ -217,7 +213,7 @@ function SceneVisual({
             {activeStep >= 4 ? (
               <Stamp label="Disetujui" size="sm" />
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 py-1 text-xs font-semibold text-muted-foreground">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 Siap dikirim
               </span>
@@ -275,8 +271,8 @@ function StickyDesktopStory() {
     <div
       ref={containerRef}
       data-slot="scroll-story-desktop"
-      className="relative mt-10 hidden md:grid md:grid-cols-[0.88fr_1.12fr] md:gap-10 lg:gap-12"
-      style={{ minHeight: "195vh" }}
+      className="relative mt-8 hidden md:grid md:grid-cols-[0.88fr_1.12fr] md:gap-10 lg:gap-12"
+      style={{ minHeight: "152vh" }}
     >
       {/* Kolom kiri: 4 langkah narasi yang menyorot sesuai posisi scroll */}
       <div className="relative pl-6">
@@ -347,7 +343,7 @@ export function ScrollStory() {
   return (
     <section
       id="cara-kerja"
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
     >
       <div className="max-w-2xl space-y-2">
         <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">

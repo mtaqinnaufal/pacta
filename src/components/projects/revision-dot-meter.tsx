@@ -1,6 +1,5 @@
 import { AlertTriangle } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { getRevisionQuotaMeta } from "@/components/projects/contract-status-badge";
 import { cn } from "@/lib/utils";
 
@@ -48,13 +47,10 @@ export function RevisionDotMeter({
               : `${quota.used} terpakai`}
           </span>
           {quota.isExhausted ? (
-            <Badge
-              variant="outline"
-              className="h-5 gap-1 border-destructive/35 bg-[var(--luar-lembut)] px-1.5 text-[10px] font-semibold text-destructive"
-            >
-              <AlertTriangle className="size-2.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--luar-lembut)] px-1.5 py-0.5 text-[10px] font-bold tracking-[-0.01em] text-destructive">
+              <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />
               Habis
-            </Badge>
+            </span>
           ) : null}
         </div>
       </div>

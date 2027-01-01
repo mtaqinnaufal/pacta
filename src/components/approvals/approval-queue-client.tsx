@@ -346,7 +346,7 @@ export function ApprovalQueueClient({
               variant="outline"
               data-slot="queue-pending-summary"
               className={cn(
-                "h-8 gap-1.5 rounded-full px-3 text-xs tabular-nums",
+                "h-8 gap-1.5 rounded-[8px] px-3 text-xs tabular-nums",
                 hasPending
                   ? "border-warning/65 bg-warning/35 text-warning-foreground"
                   : "border-border bg-card text-muted-foreground",
@@ -440,7 +440,7 @@ export function ApprovalQueueClient({
                 data-slot={`action-filter-${filter.value}`}
                 onClick={() => handleActionChange(filter.value)}
                 className={cn(
-                  "h-8 gap-1.5 rounded-full px-3 text-xs",
+                  "h-8 gap-1.5 rounded-[8px] px-3 text-xs",
                   !isSelected && "bg-card text-muted-foreground hover:text-foreground",
                 )}
               >

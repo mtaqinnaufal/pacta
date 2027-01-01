@@ -1416,7 +1416,7 @@ export function ScopeAuditPanel({
                       disabled={isStreaming}
                       onClick={() => handleUseExample(example)}
                       title={example.description}
-                      className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-accent/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-accent/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
                     >
                       {example.id === "prompt-injection" ? (
                         <ShieldAlert
@@ -1433,7 +1433,7 @@ export function ScopeAuditPanel({
                 <div
                   role="radiogroup"
                   aria-label="Sumber pesan klien"
-                  className="flex flex-wrap items-center gap-1 rounded-full border border-border/75 bg-muted/35 p-1"
+                  className="flex flex-wrap items-center gap-1 rounded-[10px] border border-border/75 bg-muted/35 p-1"
                 >
                   {SOURCE_OPTIONS.map((opt) => {
                     const selected = source === opt.value;
@@ -1446,7 +1446,7 @@ export function ScopeAuditPanel({
                         disabled={isStreaming}
                         onClick={() => setSource(opt.value)}
                         className={cn(
-                          "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                          "inline-flex min-h-8 items-center gap-1.5 rounded-[7px] px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                           selected
                             ? "bg-card text-primary shadow-xs"
                             : "text-muted-foreground hover:text-foreground",
