@@ -274,7 +274,7 @@ export function FloatingAppNav({
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:px-3.5 lg:text-sm",
+                    "relative inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:px-3.5 lg:text-sm",
                     isActive
                       ? "text-accent-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -331,10 +331,12 @@ export function FloatingAppNav({
                   }}
                   aria-expanded={demoPopoverOpen}
                   aria-haspopup="dialog"
+                  aria-label={DEMO_LABELS.badge}
+                  title={DEMO_LABELS.badge}
                   className="inline-flex h-8 items-center gap-1.5 rounded-full border border-warning/70 bg-warning/45 px-2.5 text-xs font-semibold text-warning-foreground transition-colors outline-none hover:bg-warning/65 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <FlaskConical className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden lg:inline">{DEMO_LABELS.badge}</span>
+                  <span className="whitespace-nowrap">{DEMO_LABELS.badge}</span>
                   <ChevronDown className="size-3 opacity-80" aria-hidden="true" />
                 </button>
 
@@ -372,10 +374,11 @@ export function FloatingAppNav({
               type="button"
               size="sm"
               onClick={onOpenCheckPicker}
-              className="h-9 rounded-full px-3.5 text-xs font-semibold lg:text-sm"
+              className="h-9 rounded-full px-3 text-xs font-semibold lg:px-3.5 lg:text-sm"
             >
               <SearchCheck className="size-4" aria-hidden="true" />
-              <span>{NAV_LABELS.checkRequest}</span>
+              <span className="lg:hidden">{NAV_LABELS.checkShort}</span>
+              <span className="hidden lg:inline">{NAV_LABELS.checkRequest}</span>
             </Button>
 
             {/* Menu Avatar */}

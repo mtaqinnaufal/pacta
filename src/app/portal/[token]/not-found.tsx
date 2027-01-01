@@ -59,7 +59,7 @@ export default function PortalNotFound() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center pt-0">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="default" className="h-10 rounded-full px-5">
               <Link href="/">Kembali ke halaman utama</Link>
             </Button>
           </CardContent>
