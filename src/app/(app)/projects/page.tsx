@@ -2,23 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import {
-  AlertTriangle,
   ArrowRight,
   Calendar,
   Clock,
-  FileText,
-  FolderKanban,
   Mail,
   Plus,
-  ShieldCheck,
   Wallet,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  ContractStatusBadge,
-  getRevisionQuotaMeta,
-} from "@/components/projects/contract-status-badge";
+import { Capi } from "@/components/mascot/capi";
+import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
+import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,18 +24,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { formatDateWIB, formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { cn } from "@/lib/utils";
 import type { ContractDocumentStatus, Project } from "@/types/database";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Proyek & Kontrak",
-  description:
-    "Daftar proyek aktif, status baseline kontrak, dan sisa kuota revisi.",
+  title: PAGE_METADATA.projects.title,
+  description: PAGE_METADATA.projects.description,
 };
 
 interface ContractSummaryRow {
@@ -54,12 +47,6 @@ interface ContractSummaryRow {
   storage_path: string | null;
   created_at: string;
 }
-
-const EMPTY_STATE_POINTS = [
-  "Status baseline kontrak (Draft atau Active Baseline)",
-  "Sisa kuota revisi dari kontrak yang terkunci",
-  "Riwayat Change Order, Invoice, dan tautan Client Portal",
-];
 
 function safeFormatDate(date: string | null): string {
   if (!date) return "Belum ditentukan";
@@ -108,7 +95,6 @@ export default async function ProjectsPage() {
           contractByProject.set(doc.project_id, doc);
           continue;
         }
-        // Prioritaskan ACTIVE_BASELINE terbaru dibanding DRAFT.
         if (
           existing.status !== "ACTIVE_BASELINE" &&
           doc.status === "ACTIVE_BASELINE"
@@ -122,14 +108,13 @@ export default async function ProjectsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Contract Vault"
-        title="Proyek & Kontrak"
-        description="Simpan kontrak sebagai aturan aktif: deliverable, eksklusi, kuota revisi, dan termin pembayaran."
+        title="Proyek"
+        description="Simpan kontraknya sekali sebagai patokan: hasil kerja, yang tidak termasuk, jatah revisi, dan jadwal bayar."
         actions={
-          <Button asChild size="lg" className="h-9 px-3.5">
+          <Button asChild size="lg" className="h-10 rounded-full px-5">
             <Link href="/projects/new">
               <Plus className="size-4" aria-hidden="true" />
-              Proyek Baru
+              Proyek baru
             </Link>
           </Button>
         }
@@ -137,50 +122,22 @@ export default async function ProjectsPage() {
 
       {typedProjects.length === 0 ? (
         <Card className="border border-border/80 ring-0">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <FolderKanban
-                className="size-4 text-primary"
-                aria-hidden="true"
-              />
-              <CardTitle className="font-heading text-base font-semibold">
-                Daftar Proyek
-              </CardTitle>
-            </div>
-            <CardDescription>
-              Proyek yang sedang berjalan beserta ringkasan kontraknya.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-              <span className="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <FileText className="size-5" aria-hidden="true" />
-              </span>
+          <CardContent className="p-6 sm:p-10">
+            <div className="flex flex-col items-center justify-center gap-4 rounded-[18px] border border-dashed border-border bg-muted/25 px-6 py-10 text-center">
+              <Capi state="sleeping" size={108} />
               <div className="space-y-1.5">
-                <p className="text-sm font-medium text-foreground">
+                <p className="font-heading text-base font-bold text-foreground">
                   Belum ada proyek
                 </p>
-                <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Buat proyek pertama Anda dengan mengunggah kontrak PDF (maks.
-                  5 MB) atau menempel teks SOW. Ekstraksi pasal akan ditinjau dan
-                  dikunci oleh Anda sebelum menjadi baseline.
+                <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  Unggah PDF kontrak atau tempel teksnya. Kamu bisa memeriksa
+                  hasil bacaan Capi dulu sebelum mengunci kontrak.
                 </p>
               </div>
-              <ul className="mx-auto grid max-w-md gap-2 text-left text-xs text-muted-foreground">
-                {EMPTY_STATE_POINTS.map((point) => (
-                  <li key={point} className="flex items-start gap-2">
-                    <ShieldCheck
-                      className="mt-0.5 size-3.5 shrink-0 text-success"
-                      aria-hidden="true"
-                    />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button asChild size="lg" className="mt-1 h-9 px-4">
+              <Button asChild size="lg" className="h-10 rounded-full px-5">
                 <Link href="/projects/new">
                   <Plus className="size-4" aria-hidden="true" />
-                  Buat Proyek Pertama
+                  Buat proyek pertama
                 </Link>
               </Button>
             </div>
@@ -190,16 +147,12 @@ export default async function ProjectsPage() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {typedProjects.map((project) => {
             const contract = contractByProject.get(project.id) ?? null;
-            const quota = getRevisionQuotaMeta(
-              contract?.revisions_used,
-              contract?.revision_limit,
-            );
             const hasPendingAddendum = project.pending_addendum_value_idr > 0;
 
             return (
               <Card
                 key={project.id}
-                className="flex flex-col border border-border/80 ring-0 transition-colors hover:border-primary/40"
+                className="flex flex-col border border-border/80 ring-0 transition-colors hover:border-primary/45"
               >
                 <CardHeader className="space-y-3 pb-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -207,14 +160,15 @@ export default async function ProjectsPage() {
                     {hasPendingAddendum ? (
                       <Badge
                         variant="outline"
-                        className="border-warning/40 bg-warning/20 text-[11px] text-warning-foreground"
+                        className="border-warning/70 bg-warning/35 text-[11px] text-warning-foreground tabular-nums"
                       >
-                        +{formatRupiah(project.pending_addendum_value_idr)} pending
+                        +{formatRupiah(project.pending_addendum_value_idr)}{" "}
+                        menunggu
                       </Badge>
                     ) : null}
                   </div>
                   <div className="space-y-1">
-                    <CardTitle className="font-heading text-base leading-snug font-semibold text-foreground">
+                    <CardTitle className="font-heading text-base leading-snug font-bold text-foreground">
                       <Link
                         href={`/projects/${project.id}`}
                         className="outline-none hover:text-primary focus-visible:underline"
@@ -229,7 +183,9 @@ export default async function ProjectsPage() {
                       {project.client_email ? (
                         <span className="flex items-center gap-1.5 truncate text-muted-foreground">
                           <Mail className="size-3 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{project.client_email}</span>
+                          <span className="truncate">
+                            {project.client_email}
+                          </span>
                         </span>
                       ) : null}
                     </CardDescription>
@@ -237,103 +193,55 @@ export default async function ProjectsPage() {
                 </CardHeader>
 
                 <CardContent className="flex-1 space-y-4">
-                  <div className="grid grid-cols-2 gap-3 rounded-lg border border-border/70 bg-muted/30 p-3">
+                  <div className="grid grid-cols-2 gap-3 rounded-[14px] border border-border/70 bg-muted/25 p-3">
                     <div className="min-w-0 space-y-0.5">
                       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                         <Wallet className="size-3 shrink-0" aria-hidden="true" />
-                        Nilai Kontrak
+                        Nilai kontrak
                       </p>
-                      <p className="truncate text-sm font-semibold tabular-nums text-foreground">
+                      <p className="truncate font-heading text-sm font-bold tabular-nums text-foreground">
                         {formatRupiah(project.base_value_idr)}
                       </p>
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <Calendar className="size-3 shrink-0" aria-hidden="true" />
+                        <Calendar
+                          className="size-3 shrink-0"
+                          aria-hidden="true"
+                        />
                         Tenggat
                       </p>
-                      <p className="truncate text-xs font-medium text-foreground">
+                      <p className="truncate text-xs font-semibold text-foreground">
                         {safeFormatDate(project.deadline_date)}
                       </p>
                     </div>
                   </div>
 
-                  {/* Kuota Revisi */}
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-muted-foreground">
-                        Kuota Revisi
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={cn(
-                            "font-semibold tabular-nums",
-                            quota.isExhausted
-                              ? "text-destructive"
-                              : quota.isNearLimit
-                                ? "text-warning-foreground"
-                                : "text-foreground",
-                          )}
-                        >
-                          {quota.label}
-                        </span>
-                        {quota.isExhausted ? (
-                          <Badge
-                            variant="destructive"
-                            className="h-4 px-1.5 text-[10px]"
-                          >
-                            <AlertTriangle className="size-2.5" aria-hidden="true" />
-                            Habis
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </div>
-                    {quota.limit !== null ? (
-                      <Progress
-                        value={quota.percent}
-                        aria-label={`Kuota revisi ${quota.used} dari ${quota.limit}`}
-                        className={cn(
-                          "h-2 bg-muted",
-                          quota.isExhausted
-                            ? "[&>[data-slot=progress-indicator]]:bg-destructive"
-                            : quota.isNearLimit
-                              ? "[&>[data-slot=progress-indicator]]:bg-warning"
-                              : "[&>[data-slot=progress-indicator]]:bg-primary",
-                        )}
-                      />
-                    ) : (
-                      <p className="text-[11px] text-muted-foreground">
-                        {contract
-                          ? "Batas revisi belum ditentukan pada kontrak."
-                          : "Unggah kontrak untuk melacak kuota revisi."}
-                      </p>
-                    )}
-                  </div>
+                  <RevisionDotMeter
+                    used={contract?.revisions_used}
+                    limit={contract?.revision_limit}
+                  />
 
-                  {/* Tarif Ekstra per Jam */}
                   {contract?.overtime_hourly_rate_idr !== null &&
                   contract?.overtime_hourly_rate_idr !== undefined ? (
-                    <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3 text-xs">
-                      <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <Clock className="size-3.5 shrink-0" aria-hidden="true" />
-                        Tarif ekstra/jam
-                      </span>
-                      <span className="font-medium tabular-nums text-foreground">
+                    <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Clock className="size-3.5 text-primary" aria-hidden="true" />
+                      Tarif tambahan:{" "}
+                      <strong className="font-semibold tabular-nums text-foreground">
                         {formatRupiah(contract.overtime_hourly_rate_idr)}/jam
-                      </span>
-                    </div>
+                      </strong>
+                    </p>
                   ) : null}
                 </CardContent>
 
-                <CardFooter className="border-t border-border/70 bg-muted/20 px-4 py-3">
+                <CardFooter className="border-t border-border/60 pt-3">
                   <Button
                     asChild
                     variant="outline"
-                    size="sm"
-                    className="h-8 w-full justify-between"
+                    className="h-10 w-full justify-between rounded-full px-4 text-xs font-semibold"
                   >
                     <Link href={`/projects/${project.id}`}>
-                      <span>Lihat Detail &amp; Kontrak</span>
+                      <span>Buka proyek</span>
                       <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
                   </Button>

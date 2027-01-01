@@ -15,10 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DEMO_LABELS, humanizeApiError } from "@/lib/copy/labels";
 
-export function DemoBanner() {
+export function ResetDemoDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -39,21 +45,18 @@ export function DemoBanner() {
         | null;
 
       if (!response.ok) {
-        const message =
-          data?.error ?? "Gagal mereset data sandbox. Silakan coba lagi.";
+        const message = humanizeApiError(data?.error, DEMO_LABELS.resetError);
         setErrorMessage(message);
         toast.error(message);
         return;
       }
 
-      setOpen(false);
-      toast.success(
-        data?.message ?? "Data sandbox berhasil direset ke 3 proyek awal.",
-      );
+      onOpenChange(false);
+      toast.success(DEMO_LABELS.resetSuccess);
       router.refresh();
     } catch {
       const message =
-        "Tidak dapat terhubung ke server untuk mereset data sandbox.";
+        "Belum bisa terhubung ke server untuk mengulang data coba.";
       setErrorMessage(message);
       toast.error(message);
     } finally {
@@ -62,22 +65,91 @@ export function DemoBanner() {
   }
 
   return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (resetting) return;
+        onOpenChange(nextOpen);
+        if (!nextOpen) setErrorMessage(null);
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{DEMO_LABELS.resetDialogTitle}</DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            {DEMO_LABELS.resetDialogDescription}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="rounded-[14px] border border-border bg-card/90 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="font-semibold text-foreground">
+            {DEMO_LABELS.resetDialogListTitle}
+          </p>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4">
+            {DEMO_LABELS.resetDialogItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+
+        {errorMessage ? (
+          <p
+            role="alert"
+            className="rounded-[14px] border border-destructive/30 bg-[var(--luar-lembut)] px-3 py-2 text-xs text-destructive"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resetting}
+              className="h-9"
+            >
+              Batal
+            </Button>
+          </DialogClose>
+          <Button
+            type="button"
+            onClick={handleReset}
+            disabled={resetting}
+            className="h-9"
+          >
+            {resetting ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="size-4" aria-hidden="true" />
+            )}
+            {resetting ? DEMO_LABELS.resetting : DEMO_LABELS.resetConfirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DemoBanner() {
+  const [open, setOpen] = useState(false);
+
+  return (
     <>
       <section
-        aria-label="Mode demo sandbox"
-        className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        aria-label={DEMO_LABELS.bannerTitle}
+        className="glass flex flex-col gap-3 rounded-[18px] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
       >
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/70 text-warning-foreground">
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-foreground">
-              Mode Demo Sandbox
+              {DEMO_LABELS.bannerTitle}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Anda sedang menggunakan akun demo dengan 3 proyek sintetis. Reset
-              kapan saja untuk mengembalikan kondisi awal sebelum pengujian.
+              {DEMO_LABELS.bannerDescription}
             </p>
           </div>
         </div>
@@ -86,88 +158,15 @@ export function DemoBanner() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => {
-            setErrorMessage(null);
-            setOpen(true);
-          }}
-          className="h-8 w-full shrink-0 border-primary/30 bg-background px-3 text-xs sm:w-auto"
+          onClick={() => setOpen(true)}
+          className="h-9 w-full shrink-0 bg-card px-3.5 text-xs sm:w-auto"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
-          Reset Data Sandbox
+          {DEMO_LABELS.resetButton}
         </Button>
       </section>
 
-      <Dialog
-        open={open}
-        onOpenChange={(nextOpen) => {
-          if (resetting) return;
-          setOpen(nextOpen);
-          if (!nextOpen) setErrorMessage(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Reset Data Sandbox?</DialogTitle>
-            <DialogDescription className="leading-relaxed">
-              Seluruh perubahan pada akun demo—proyek, kontrak, klausul,
-              permintaan klien, antrean persetujuan, Change Order, invoice, dan
-              audit log—akan dihapus lalu diisi ulang dengan tepat 3 proyek
-              sintetis awal.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="rounded-lg border border-border bg-muted/50 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-            <p className="font-medium text-foreground">Kondisi setelah reset:</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4">
-              <li>
-                Kopi Nusantara — kuota revisi 2/2 habis, tarif lembur Rp350.000/jam
-              </li>
-              <li>
-                Batik Kreasi — invoice UNPAID H+9 senilai Rp4.500.000
-              </li>
-              <li>
-                Studio Arsitek Lokal — Change Order disetujui &amp; invoice PAID
-                Rp2.500.000
-              </li>
-            </ul>
-          </div>
-
-          {errorMessage ? (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              {errorMessage}
-            </p>
-          ) : null}
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={resetting}
-                className="h-9"
-              >
-                Batal
-              </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              onClick={handleReset}
-              disabled={resetting}
-              className="h-9"
-            >
-              {resetting ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RotateCcw className="size-4" aria-hidden="true" />
-              )}
-              {resetting ? "Mereset data…" : "Ya, Reset Sekarang"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResetDemoDialog open={open} onOpenChange={setOpen} />
     </>
   );
 }

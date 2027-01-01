@@ -9,6 +9,7 @@ import type {
   ApprovalStatusTabValue,
 } from "@/components/approvals/approval-meta";
 import { ApprovalQueueClient } from "@/components/approvals/approval-queue-client";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import {
   ApprovalActionTypeFilterSchema,
   ApprovalStatusFilterSchema,
@@ -19,9 +20,8 @@ import type { ApprovalRequest } from "@/types/database";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Persetujuan HITL",
-  description:
-    "Antrean persetujuan human-in-the-loop untuk Change Order dan pengingat overdue.",
+  title: PAGE_METADATA.approvals.title,
+  description: PAGE_METADATA.approvals.description,
 };
 
 const APPROVAL_COLUMNS =

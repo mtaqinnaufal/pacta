@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { ProjectDetailView } from "@/components/projects/project-detail-view";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { uuidSchema } from "@/lib/schemas/contract";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -16,9 +17,8 @@ import type {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Detail Proyek",
-  description:
-    "Ringkasan baseline kontrak, pasal verbatim, Change Order, dan Invoice proyek.",
+  title: PAGE_METADATA.projectDetail.title,
+  description: PAGE_METADATA.projectDetail.description,
 };
 
 type PageProps = {

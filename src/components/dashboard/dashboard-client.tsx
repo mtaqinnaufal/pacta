@@ -9,21 +9,23 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
   FolderKanban,
   Loader2,
   Radar,
-  ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Wallet,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
-import { PageHeader } from "@/components/layout/page-header";
-import {
-  ContractStatusBadge,
-  getRevisionQuotaMeta,
-} from "@/components/projects/contract-status-badge";
+import { Capi } from "@/components/mascot/capi";
+import { CapiThinking } from "@/components/mascot/capi-thinking";
+import { CountUp } from "@/components/motion/count-up";
+import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
+import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,10 +36,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import {
+  CAPI_THINKING_COPY,
+  DASHBOARD_COPY,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import type { DashboardSummary } from "@/lib/dashboard/data";
 import { formatDateWIB, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+const DEMO_GUIDE_DISMISSED_KEY = "pacta_demo_guide_dismissed_v1";
 
 type OverdueAgentApiResponse = {
   agent_run_id?: string | null;
@@ -64,10 +72,25 @@ function safeFormatDate(date: string | null): string {
   }
 }
 
+function readGuideDismissed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(DEMO_GUIDE_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function DashboardClient({
   initialSummary,
+  displayName = "Teman",
+  isDemoAccount = false,
+  samplePortalToken = null,
 }: {
   initialSummary: DashboardSummary;
+  displayName?: string;
+  isDemoAccount?: boolean;
+  samplePortalToken?: string | null;
 }) {
   const router = useRouter();
   const [syncedInitial, setSyncedInitial] =
@@ -78,11 +101,22 @@ export function DashboardClient({
     null,
   );
   const [overdueError, setOverdueError] = useState<string | null>(null);
+  const [guideDismissed, setGuideDismissed] = useState<boolean>(
+    readGuideDismissed,
+  );
 
-  // Sync props saat router.refresh() atau kembali dari cache <Activity>.
   if (initialSummary !== syncedInitial) {
     setSyncedInitial(initialSummary);
     setSummary(initialSummary);
+  }
+
+  function handleDismissGuide() {
+    setGuideDismissed(true);
+    try {
+      window.sessionStorage.setItem(DEMO_GUIDE_DISMISSED_KEY, "1");
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
   }
 
   async function refreshSummaryClient() {
@@ -122,7 +156,10 @@ export function DashboardClient({
 
       if (!response.ok) {
         throw new Error(
-          data?.error ?? "Gagal menjalankan agen pemulihan arus kas.",
+          humanizeApiError(
+            data?.error,
+            "Belum bisa memeriksa tagihan telat bayar. Coba sekali lagi.",
+          ),
         );
       }
 
@@ -135,14 +172,14 @@ export function DashboardClient({
 
       if (result.queued_count > 0) {
         toast.success(
-          `${result.queued_count} draf penagihan overdue berhasil diantrekan ke HITL.`,
+          `${result.queued_count} draf pengingat tagihan telat sudah masuk ke Perlu disetujui.`,
         );
       } else if (result.overdue_found > 0) {
         toast.info(
-          `Ditemukan ${result.overdue_found} invoice overdue, seluruhnya sudah ada di antrean HITL.`,
+          `Ada ${result.overdue_found} tagihan telat bayar, semuanya sudah ada di Perlu disetujui.`,
         );
       } else {
-        toast.success("Tidak ada invoice jatuh tempo yang perlu ditindaklanjuti.");
+        toast.success("Semua aman, belum ada tagihan yang lewat jatuh tempo.");
       }
 
       await refreshSummaryClient();
@@ -157,8 +194,8 @@ export function DashboardClient({
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : "Tidak dapat terhubung ke server saat menjalankan agen.";
+          ? humanizeApiError(error.message)
+          : "Belum bisa terhubung ke server. Coba sekali lagi.";
       setOverdueError(message);
       toast.error(message);
     } finally {
@@ -168,37 +205,155 @@ export function DashboardClient({
 
   const hasPendingApprovals = summary.pending_approvals_count > 0;
   const hasOverdue = summary.overdue_invoices.count > 0;
+  const firstAuditProject =
+    summary.projects.find((p) => p.contract_status === "ACTIVE_BASELINE") ??
+    summary.projects[0] ??
+    null;
+
+  const greetingHeadline = hasPendingApprovals
+    ? `Halo, ${displayName}. Ada ${summary.pending_approvals_count} hal yang menunggumu.`
+    : hasOverdue
+      ? `Halo, ${displayName}. Ada ${summary.overdue_invoices.count} tagihan yang lewat tenggat.`
+      : `Halo, ${displayName}. Semua proyekmu sedang rapi.`;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Ringkasan"
-        title="Dashboard"
-        description="Pantau dampak bisnis dari kontrak yang terjaga dan arus kas yang lebih terkendali."
-        actions={
-          <Button
-            type="button"
-            size="lg"
-            onClick={handleRunOverdueAgent}
-            disabled={runningOverdue}
-            className="h-9 px-3.5"
-          >
-            {runningOverdue ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Radar className="size-4" aria-hidden="true" />
-            )}
-            {runningOverdue
-              ? "Memindai invoice overdue…"
-              : "Jalankan Agen Pemulihan Arus Kas"}
-          </Button>
-        }
-      />
+      {/* Sapaan hangat + Capi (1 Capi per layar) */}
+      <section className="glass flex flex-col items-start justify-between gap-4 rounded-[24px] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {greetingHeadline}
+          </h1>
+          <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+            {DASHBOARD_COPY.pageDescription}
+          </p>
+        </div>
+        {!runningOverdue ? (
+          <div className="hidden shrink-0 sm:block">
+            <Capi state={hasPendingApprovals ? "waiting" : "idle"} size={86} />
+          </div>
+        ) : null}
+      </section>
+
+      {/* Panduan 3 langkah untuk akun demo (bisa ditutup) */}
+      {isDemoAccount && !guideDismissed ? (
+        <section
+          aria-label="Panduan cepat mode coba"
+          data-slot="demo-guide-checklist"
+          className="rounded-[20px] border border-primary/25 bg-card p-4 shadow-xs sm:p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" aria-hidden="true" />
+              <p className="font-heading text-sm font-bold text-foreground">
+                3 langkah cepat mencoba Pacta
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Tutup panduan coba"
+              onClick={handleDismissGuide}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <Link
+              href={
+                firstAuditProject
+                  ? `/projects/${firstAuditProject.id}?tab=audit`
+                  : "/projects"
+              }
+              className="group flex items-center justify-between gap-2 rounded-[14px] border border-border/80 bg-muted/25 px-3.5 py-3 transition-colors hover:border-primary/45 hover:bg-accent/55"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  1
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">
+                    Cek permintaan
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    Tempel chat klien di proyek
+                  </p>
+                </div>
+              </div>
+              <ArrowRight
+                className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </Link>
+
+            <Link
+              href="/approvals"
+              className="group flex items-center justify-between gap-2 rounded-[14px] border border-border/80 bg-muted/25 px-3.5 py-3 transition-colors hover:border-primary/45 hover:bg-accent/55"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  2
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">Setujui</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    Ubah angka &amp; pilih gaya bahasa
+                  </p>
+                </div>
+              </div>
+              <ArrowRight
+                className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </Link>
+
+            <Link
+              href={
+                samplePortalToken ? `/portal/${samplePortalToken}` : "/projects"
+              }
+              target={samplePortalToken ? "_blank" : undefined}
+              rel={samplePortalToken ? "noopener noreferrer" : undefined}
+              className="group flex items-center justify-between gap-2 rounded-[14px] border border-border/80 bg-muted/25 px-3.5 py-3 transition-colors hover:border-primary/45 hover:bg-accent/55"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  3
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground">
+                    Lihat sebagai klien
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    Setujui &amp; coba bayar simulasi
+                  </p>
+                </div>
+              </div>
+              <ExternalLink
+                className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Proses tak tentu saat Capi mengecek tagihan telat */}
+      {runningOverdue ? (
+        <CapiThinking
+          mode="indeterminate"
+          capiState="searching"
+          messages={CAPI_THINKING_COPY.indeterminate.checkOverdue}
+          subtitle="Capi sedang memeriksa jatuh tempo seluruh tagihan aktif di proyekmu."
+        />
+      ) : null}
 
       {overdueError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          className="flex items-start gap-2.5 rounded-[16px] border border-destructive/35 bg-[var(--luar-lembut)] px-4 py-3 text-sm text-destructive"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>{overdueError}</p>
@@ -208,169 +363,199 @@ export function DashboardClient({
       {overdueBanner ? (
         <section
           aria-live="polite"
-          className="flex flex-col gap-3 rounded-xl border border-success/35 bg-success/10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-[18px] border border-success/35 bg-success/10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[12px] bg-success/15 text-success">
               <CheckCircle2 className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-semibold text-foreground">
-                Pemindaian Agen Pemulihan Arus Kas Selesai
+                Pengecekan tagihan telat selesai
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Ditemukan{" "}
                 <strong className="font-semibold text-foreground tabular-nums">
                   {overdueBanner.overdue_found}
                 </strong>{" "}
-                invoice jatuh tempo ·{" "}
+                tagihan lewat jatuh tempo ·{" "}
                 <strong className="font-semibold text-foreground tabular-nums">
                   {overdueBanner.queued_count}
                 </strong>{" "}
-                diantrekan ke HITL ·{" "}
+                masuk ke Perlu disetujui ·{" "}
                 <strong className="font-semibold text-foreground tabular-nums">
                   {overdueBanner.skipped_existing_count}
                 </strong>{" "}
-                dilewati (sudah di antrean). Email tidak dikirim otomatis.
+                sudah ada sebelumnya. Belum ada email yang terkirim.
               </p>
             </div>
           </div>
-          <Button asChild size="sm" variant="outline" className="h-8 shrink-0 bg-background">
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="h-9 shrink-0 rounded-full bg-card px-4"
+          >
             <Link href="/approvals?action_type=OVERDUE_REMINDER">
-              Tinjau di Persetujuan HITL
+              Tinjau sekarang
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </section>
       ) : null}
 
-      {/* 4 Kartu KPI */}
-      <section
-        aria-label="KPI dampak bisnis"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      {/* Bento Beranda — Urutan HP: Perlu disetujui -> Tagihan telat -> Uang -> Proyek -> Grafik
+          Urutan Desktop: Perlu disetujui (2 baris kiri) | Uang + Tagihan telat (kanan atas) | Grafik (kanan bawah) | Proyek (bawah penuh) */}
+      <div
+        aria-label="Ringkasan beranda"
+        className="grid gap-4 lg:grid-cols-12"
       >
-        <Card className="border border-border/80 ring-0">
-          <CardHeader className="pb-1">
+        {/* 1. Perlu kamu setujui (HP #1, Desktop kiri 2 baris) */}
+        <Card
+          className={cn(
+            "order-1 flex flex-col justify-between border ring-0 lg:order-1 lg:col-span-4 lg:row-span-2",
+            hasPendingApprovals
+              ? "border-primary/40 bg-card shadow-xs"
+              : "border-border/80 bg-card",
+          )}
+        >
+          <CardHeader className="pb-2">
             <CardDescription className="text-xs font-medium">
-              Pendapatan Terlindungi
+              {DASHBOARD_COPY.kpiPendingApprovals}
             </CardDescription>
             <CardAction>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-success/12 text-success">
+              <span
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-[12px]",
+                  hasPendingApprovals
+                    ? "bg-warning/55 text-warning-foreground"
+                    : "bg-success/12 text-success",
+                )}
+              >
+                <ShieldCheck className="size-4.5" aria-hidden="true" />
+              </span>
+            </CardAction>
+          </CardHeader>
+
+          <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-0">
+            <div className="space-y-2">
+              <p className="font-heading text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
+                {summary.pending_approvals_count}{" "}
+                <span className="text-base font-medium text-muted-foreground">
+                  usulan
+                </span>
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {hasPendingApprovals
+                  ? "Tidak ada yang terkirim tanpa izinmu. Cek kutipan pasal, angka, dan gaya bahasanya dulu."
+                  : "Semua usulan sudah kamu putuskan. Kamu bisa cek permintaan klien di halaman proyek."}
+              </p>
+            </div>
+
+            <div className="space-y-2 border-t border-border/65 pt-4">
+              <Button
+                asChild
+                variant={hasPendingApprovals ? "default" : "outline"}
+                className="h-10 w-full rounded-full text-xs font-semibold sm:text-sm"
+              >
+                <Link href="/approvals">
+                  {DASHBOARD_COPY.openQueueButton}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="h-8 w-full rounded-full text-xs text-muted-foreground"
+              >
+                <Link href="/audit-log">{DASHBOARD_COPY.openHistoryButton}</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 2. Uang yang diselamatkan (HP #3, Desktop tengah atas) */}
+        <Card className="order-3 border border-border/80 ring-0 lg:order-2 lg:col-span-4">
+          <CardHeader className="pb-1">
+            <CardDescription className="text-xs font-medium">
+              {DASHBOARD_COPY.kpiSavedRevenue}
+            </CardDescription>
+            <CardAction>
+              <span className="flex size-8 items-center justify-center rounded-[12px] bg-success/12 text-success">
                 <Wallet className="size-4" aria-hidden="true" />
               </span>
             </CardAction>
           </CardHeader>
-          <CardContent className="space-y-1 pt-0">
-            <p className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatRupiah(summary.protected_revenue_idr)}
+          <CardContent className="space-y-1.5 pt-0">
+            <p className="font-heading text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
+              <CountUp value={summary.protected_revenue_idr} />
             </p>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              CO aktif/disetujui + invoice lunas non-CO
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-border/80 ring-0">
-          <CardHeader className="pb-1">
-            <CardDescription className="text-xs font-medium">
-              Kasus Scope Creep Terdeteksi
-            </CardDescription>
-            <CardAction>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                <ShieldAlert className="size-4" aria-hidden="true" />
-              </span>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="space-y-1 pt-0">
-            <p className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {summary.scope_creep_detected_count}{" "}
-              <span className="text-sm font-normal text-muted-foreground">
-                kasus
-              </span>
-            </p>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              Total item OUT_OF_SCOPE hasil audit agen &amp; CO
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {DASHBOARD_COPY.kpiSavedRevenueHelper} ·{" "}
+              <strong className="font-semibold text-foreground tabular-nums">
+                {summary.scope_creep_detected_count}
+              </strong>{" "}
+              tambahan kerja terdeteksi.
             </p>
           </CardContent>
         </Card>
 
-        <Link
-          href="/approvals"
-          className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <Card
-            className={cn(
-              "h-full border transition-colors ring-0",
-              hasPendingApprovals
-                ? "border-primary/40 bg-primary/[0.03] group-hover:border-primary"
-                : "border-border/80 group-hover:border-primary/40",
-            )}
-          >
-            <CardHeader className="pb-1">
-              <CardDescription className="text-xs font-medium">
-                Menunggu Persetujuan Anda (HITL)
-              </CardDescription>
-              <CardAction>
-                <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <ShieldCheck className="size-4" aria-hidden="true" />
-                </span>
-              </CardAction>
-            </CardHeader>
-            <CardContent className="space-y-1 pt-0">
-              <p className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-                {summary.pending_approvals_count}{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  antrean
-                </span>
-              </p>
-              <p className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
-                {hasPendingApprovals
-                  ? "Buka gerbang persetujuan"
-                  : "Tidak ada antrean tertunda"}
-                <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </p>
-            </CardContent>
-          </Card>
-        </Link>
-
+        {/* 3. Tagihan telat + tombol Cek sekarang (HP #2, Desktop kanan atas) */}
         <Card
           className={cn(
-            "border ring-0",
-            hasOverdue ? "border-warning/40 bg-warning/[0.04]" : "border-border/80",
+            "order-2 border ring-0 lg:order-3 lg:col-span-4",
+            hasOverdue
+              ? "border-warning/75 bg-warning/20"
+              : "border-border/80 bg-card",
           )}
         >
           <CardHeader className="pb-1">
             <CardDescription className="text-xs font-medium">
-              Tagihan Jatuh Tempo (Overdue)
+              {DASHBOARD_COPY.kpiOverdueInvoices}
             </CardDescription>
             <CardAction>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-warning/15 text-warning-foreground">
+              <span className="flex size-8 items-center justify-center rounded-[12px] bg-warning/75 text-warning-foreground">
                 <Clock className="size-4" aria-hidden="true" />
               </span>
             </CardAction>
           </CardHeader>
-          <CardContent className="space-y-1 pt-0">
-            <p className="font-heading text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-              {formatRupiah(summary.overdue_invoices.total_amount_idr)}
-            </p>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
-              {summary.overdue_invoices.count} invoice UNPAID melewati tenggat
-              (WIB)
-            </p>
+          <CardContent className="space-y-3 pt-0">
+            <div>
+              <p className="font-heading text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
+                <CountUp value={summary.overdue_invoices.total_amount_idr} />
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {summary.overdue_invoices.count} tagihan belum dibayar melewati
+                tenggat
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={hasOverdue ? "default" : "outline"}
+              onClick={handleRunOverdueAgent}
+              disabled={runningOverdue}
+              className="h-9 w-full rounded-full text-xs font-semibold"
+            >
+              {runningOverdue ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Radar className="size-3.5" aria-hidden="true" />
+              )}
+              {runningOverdue ? DASHBOARD_COPY.checkingOverdueButton : "Cek sekarang"}
+            </Button>
           </CardContent>
         </Card>
-      </section>
 
-      {/* Grafik + Ringkasan HITL */}
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <Card className="min-w-0 border border-border/80 ring-0">
-          <CardHeader>
-            <CardTitle className="font-heading text-base font-semibold">
-              Kontrak Awal vs Change Order per Proyek
+        {/* 4. Grafik kontrak awal vs tambahan (HP #5, Desktop kanan bawah 8 col) */}
+        <Card className="order-5 min-w-0 border border-border/80 ring-0 lg:order-4 lg:col-span-8">
+          <CardHeader className="pb-2">
+            <CardTitle className="font-heading text-base font-bold">
+              {DASHBOARD_COPY.chartTitle}
             </CardTitle>
-            <CardDescription>
-              Perbandingan nilai baseline kontrak dengan tambahan nilai Change
-              Order / addendum yang telah disetujui atau diterbitkan.
+            <CardDescription className="text-xs">
+              {DASHBOARD_COPY.chartDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="min-w-0">
@@ -378,114 +563,62 @@ export function DashboardClient({
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col border border-border/80 ring-0">
+        {/* 5. Proyek aktif dengan meteran titik jatah revisi (HP #4, Desktop bawah 12 col) */}
+        <Card className="order-4 border border-border/80 ring-0 lg:order-5 lg:col-span-12">
           <CardHeader>
-            <CardTitle className="font-heading text-base font-semibold">
-              Antrean Persetujuan HITL
-            </CardTitle>
-            <CardDescription>
-              Aksi berisiko tinggi (Change Order &amp; pengingat overdue) wajib
-              disetujui sebelum dikirim.
+            <div className="flex items-center gap-2">
+              <FolderKanban className="size-4 text-primary" aria-hidden="true" />
+              <CardTitle className="font-heading text-base font-bold">
+                Proyek aktif
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Status kontrak, meteran jatah revisi, dan tambahan kerja tiap
+              proyek.
             </CardDescription>
+            <CardAction>
+              <Badge variant="secondary" className="text-[11px] tabular-nums">
+                {summary.projects.length} proyek
+              </Badge>
+            </CardAction>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-            <span
-              className={cn(
-                "flex size-12 items-center justify-center rounded-xl",
-                hasPendingApprovals
-                  ? "bg-primary/12 text-primary"
-                  : "bg-success/12 text-success",
-              )}
-            >
-              <ShieldCheck className="size-6" aria-hidden="true" />
-            </span>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-foreground">
-                {hasPendingApprovals
-                  ? `${summary.pending_approvals_count} permintaan menunggu keputusan Anda`
-                  : "Semua antrean sudah ditinjau"}
-              </p>
-              <p className="mx-auto max-w-xs text-xs leading-relaxed text-muted-foreground">
-                {hasPendingApprovals
-                  ? "Periksa kutipan pasal, sunting nominal bila perlu, pilih nada bahasa Indonesia, lalu setujui pengiriman."
-                  : "Jalankan audit scope creep atau agen pemulihan arus kas untuk memantau proyek aktif Anda."}
-              </p>
-            </div>
-            <div className="mt-1 flex flex-wrap justify-center gap-2">
-              <Button asChild variant={hasPendingApprovals ? "default" : "outline"} size="sm">
-                <Link href="/approvals">
-                  Buka Antrean HITL
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/audit-log">Lihat Audit Trail</Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Daftar Proyek Aktif */}
-      <Card className="border border-border/80 ring-0">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <FolderKanban className="size-4 text-primary" aria-hidden="true" />
-            <CardTitle className="font-heading text-base font-semibold">
-              Proyek Aktif
-            </CardTitle>
-          </div>
-          <CardDescription>
-            Status baseline kontrak, kuota revisi, dan nilai addendum per proyek.
-          </CardDescription>
-          <CardAction>
-            <Badge variant="secondary" className="text-[11px] tabular-nums">
-              {summary.projects.length} proyek
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {summary.projects.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                <FolderKanban className="size-5" aria-hidden="true" />
-              </span>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Belum ada proyek aktif</p>
-                <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Unggah kontrak PDF atau tempel teks SOW untuk mengunci
-                  baseline pertama Anda dan mulai mengaudit permintaan klien.
-                </p>
+          <CardContent>
+            {summary.projects.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-border bg-muted/25 px-6 py-10 text-center">
+                <span className="flex size-11 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">
+                  <FolderKanban className="size-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Belum ada proyek aktif</p>
+                  <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
+                    Unggah PDF kontrak atau tempel teksnya untuk mengunci
+                    kontrak pertamamu dan mulai memeriksa permintaan klien.
+                  </p>
+                </div>
+                <Button asChild size="sm" className="mt-1 rounded-full px-4">
+                  <Link href="/projects/new">
+                    Buat proyek baru
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </Link>
+                </Button>
               </div>
-              <Button asChild variant="outline" size="sm" className="mt-1">
-                <Link href="/projects/new">
-                  Buat Proyek Baru
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {summary.projects.map((project) => {
-                const quota = getRevisionQuotaMeta(
-                  project.revisions_used,
-                  project.revision_limit,
-                );
-                return (
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {summary.projects.map((project) => (
                   <div
                     key={project.id}
-                    className="flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/40"
+                    className="flex flex-col justify-between gap-4 rounded-[18px] border border-border/80 bg-card p-4 transition-colors hover:border-primary/45"
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <ContractStatusBadge status={project.contract_status} />
                         {project.pending_addendum_value_idr > 0 ? (
                           <Badge
                             variant="outline"
-                            className="border-warning/40 bg-warning/15 text-[10px] text-warning-foreground tabular-nums"
+                            className="border-warning/70 bg-warning/35 text-[10px] text-warning-foreground tabular-nums"
                           >
                             +{formatRupiah(project.pending_addendum_value_idr)}{" "}
-                            pending
+                            menunggu
                           </Badge>
                         ) : null}
                       </div>
@@ -493,7 +626,7 @@ export function DashboardClient({
                       <div className="space-y-0.5">
                         <Link
                           href={`/projects/${project.id}`}
-                          className="font-heading text-sm leading-snug font-semibold text-foreground outline-none hover:text-primary focus-visible:underline"
+                          className="font-heading text-sm leading-snug font-bold text-foreground outline-none hover:text-primary focus-visible:underline"
                         >
                           {project.name}
                         </Link>
@@ -502,7 +635,7 @@ export function DashboardClient({
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 rounded-lg border border-border/70 bg-muted/30 p-2.5 text-xs">
+                      <div className="grid grid-cols-2 gap-2 rounded-[12px] border border-border/70 bg-muted/25 p-2.5 text-xs">
                         <div className="min-w-0">
                           <p className="text-[10px] text-muted-foreground">
                             Kontrak awal
@@ -513,7 +646,10 @@ export function DashboardClient({
                         </div>
                         <div className="min-w-0">
                           <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                            <Calendar className="size-2.5 shrink-0" aria-hidden="true" />
+                            <Calendar
+                              className="size-2.5 shrink-0"
+                              aria-hidden="true"
+                            />
                             Tenggat
                           </p>
                           <p className="truncate font-medium text-foreground">
@@ -522,59 +658,31 @@ export function DashboardClient({
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-muted-foreground">
-                            Kuota revisi
-                          </span>
-                          <span
-                            className={cn(
-                              "font-semibold tabular-nums",
-                              quota.isExhausted
-                                ? "text-destructive"
-                                : quota.isNearLimit
-                                  ? "text-warning-foreground"
-                                  : "text-foreground",
-                            )}
-                          >
-                            {quota.label}
-                          </span>
-                        </div>
-                        {quota.limit !== null ? (
-                          <Progress
-                            value={quota.percent}
-                            aria-label={`Kuota revisi ${quota.used} dari ${quota.limit}`}
-                            className={cn(
-                              "h-1.5 bg-muted",
-                              quota.isExhausted
-                                ? "[&>[data-slot=progress-indicator]]:bg-destructive"
-                                : quota.isNearLimit
-                                  ? "[&>[data-slot=progress-indicator]]:bg-warning"
-                                  : "[&>[data-slot=progress-indicator]]:bg-primary",
-                            )}
-                          />
-                        ) : null}
-                      </div>
+                      <RevisionDotMeter
+                        used={project.revisions_used}
+                        limit={project.revision_limit}
+                        compact
+                      />
                     </div>
 
                     <Button
                       asChild
                       variant="outline"
                       size="sm"
-                      className="h-8 w-full justify-between text-xs"
+                      className="h-9 w-full justify-between rounded-full px-4 text-xs font-medium"
                     >
                       <Link href={`/projects/${project.id}`}>
-                        <span>Buka Proyek &amp; Audit</span>
+                        <span>Buka proyek</span>
                         <ArrowRight className="size-3.5" aria-hidden="true" />
                       </Link>
                     </Button>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

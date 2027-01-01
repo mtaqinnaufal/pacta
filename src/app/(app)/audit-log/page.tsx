@@ -3,14 +3,14 @@ import { connection } from "next/server";
 
 import { AuditLogClient } from "@/components/audit/audit-log-client";
 import { getAuditLogsData } from "@/lib/audit-log/data";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Audit Trail",
-  description:
-    "Catatan kronologis append-only atas keputusan agen dan manusia.",
+  title: PAGE_METADATA.auditLog.title,
+  description: PAGE_METADATA.auditLog.description,
 };
 
 export default async function AuditLogPage() {

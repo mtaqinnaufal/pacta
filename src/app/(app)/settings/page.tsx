@@ -7,15 +7,15 @@ import {
   type SettingsFormValues,
 } from "@/components/settings/settings-form";
 import { Badge } from "@/components/ui/badge";
+import { PAGE_METADATA, SETTINGS_COPY } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/server";
 import type { BankInfo } from "@/types/database";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Pengaturan",
-  description:
-    "Pengaturan profil bisnis, tarif per jam default, dan informasi rekening.",
+  title: PAGE_METADATA.settings.title,
+  description: PAGE_METADATA.settings.description,
 };
 
 type ProfileRow = {
@@ -80,9 +80,8 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Profil"
-        title="Pengaturan"
-        description="Lengkapi identitas bisnis dan tarif default agar perhitungan Change Order dan Invoice konsisten."
+        title={SETTINGS_COPY.pageTitle}
+        description={SETTINGS_COPY.pageDescription}
         actions={
           <Badge
             variant="outline"

@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Landmark, Loader2, Save, Wallet } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Building2, Landmark, Loader2, RotateCcw, Save, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SETTINGS_COPY, humanizeApiError } from "@/lib/copy/labels";
 
 export interface SettingsFormValues {
   fullName: string;
@@ -34,6 +35,15 @@ export interface SettingsFormValues {
   accountHolder: string;
   isDemoAccount: boolean;
 }
+
+type SavedSnapshot = {
+  fullName: string;
+  businessName: string;
+  hourlyRate: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+};
 
 type SettingsResponse = {
   error?: string;
@@ -50,22 +60,51 @@ type SettingsResponse = {
   };
 };
 
-export function SettingsForm({ initialValues }: { initialValues: SettingsFormValues }) {
+export function SettingsForm({
+  initialValues,
+}: {
+  initialValues: SettingsFormValues;
+}) {
   const router = useRouter();
+  const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const [fullName, setFullName] = useState(initialValues.fullName);
-  const [businessName, setBusinessName] = useState(initialValues.businessName);
-  const [hourlyRate, setHourlyRate] = useState(
-    String(initialValues.defaultHourlyRateIdr ?? 0),
-  );
-  const [bankName, setBankName] = useState(initialValues.bankName);
-  const [accountNumber, setAccountNumber] = useState(initialValues.accountNumber);
-  const [accountHolder, setAccountHolder] = useState(initialValues.accountHolder);
+  const [saved, setSaved] = useState<SavedSnapshot>({
+    fullName: initialValues.fullName,
+    businessName: initialValues.businessName,
+    hourlyRate: String(initialValues.defaultHourlyRateIdr ?? 0),
+    bankName: initialValues.bankName,
+    accountNumber: initialValues.accountNumber,
+    accountHolder: initialValues.accountHolder,
+  });
+
+  const [fullName, setFullName] = useState(saved.fullName);
+  const [businessName, setBusinessName] = useState(saved.businessName);
+  const [hourlyRate, setHourlyRate] = useState(saved.hourlyRate);
+  const [bankName, setBankName] = useState(saved.bankName);
+  const [accountNumber, setAccountNumber] = useState(saved.accountNumber);
+  const [accountHolder, setAccountHolder] = useState(saved.accountHolder);
   const [saving, setSaving] = useState(false);
+
+  const isDirty =
+    fullName.trim() !== saved.fullName.trim() ||
+    businessName.trim() !== saved.businessName.trim() ||
+    hourlyRate.trim() !== saved.hourlyRate.trim() ||
+    bankName.trim() !== saved.bankName.trim() ||
+    accountNumber.trim() !== saved.accountNumber.trim() ||
+    accountHolder.trim() !== saved.accountHolder.trim();
+
+  function handleResetChanges() {
+    setFullName(saved.fullName);
+    setBusinessName(saved.businessName);
+    setHourlyRate(saved.hourlyRate);
+    setBankName(saved.bankName);
+    setAccountNumber(saved.accountNumber);
+    setAccountHolder(saved.accountHolder);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || !isDirty) return;
 
     const parsedRate = Number(hourlyRate);
     if (
@@ -86,8 +125,13 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
       toast.error("Nama bisnis maksimal 120 karakter.");
       return;
     }
-    if (accountNumber.trim() !== "" && !/^[0-9\s-]+$/.test(accountNumber.trim())) {
-      toast.error("Nomor rekening hanya boleh berisi angka, spasi, atau tanda hubung.");
+    if (
+      accountNumber.trim() !== "" &&
+      !/^[0-9\s-]+$/.test(accountNumber.trim())
+    ) {
+      toast.error(
+        "Nomor rekening hanya boleh berisi angka, spasi, atau tanda hubung.",
+      );
       return;
     }
 
@@ -111,48 +155,66 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
         }),
       });
 
-      const data = (await response.json().catch(() => null)) as SettingsResponse | null;
+      const data = (await response.json().catch(() => null)) as
+        | SettingsResponse
+        | null;
 
       if (!response.ok) {
-        toast.error(data?.error ?? "Gagal menyimpan pengaturan. Silakan coba lagi.");
+        toast.error(
+          humanizeApiError(
+            data?.error,
+            "Belum bisa menyimpan pengaturan. Coba sekali lagi.",
+          ),
+        );
         return;
       }
 
       const profile = data?.profile;
-      if (profile) {
-        const bankInfo = profile.bank_info_json ?? {};
-        setFullName(profile.full_name ?? "");
-        setBusinessName(profile.business_name ?? "");
-        if (typeof profile.default_hourly_rate_idr === "number") {
-          setHourlyRate(String(profile.default_hourly_rate_idr));
-        }
-        setBankName(bankInfo.bank_name ?? "");
-        setAccountNumber(bankInfo.account_number ?? "");
-        setAccountHolder(bankInfo.account_holder ?? "");
-      }
+      const nextSaved: SavedSnapshot = {
+        fullName: profile?.full_name ?? fullName.trim(),
+        businessName: profile?.business_name ?? businessName.trim(),
+        hourlyRate:
+          typeof profile?.default_hourly_rate_idr === "number"
+            ? String(profile.default_hourly_rate_idr)
+            : String(parsedRate),
+        bankName: profile?.bank_info_json?.bank_name ?? bankName.trim(),
+        accountNumber:
+          profile?.bank_info_json?.account_number ?? accountNumber.trim(),
+        accountHolder:
+          profile?.bank_info_json?.account_holder ?? accountHolder.trim(),
+      };
+
+      setSaved(nextSaved);
+      setFullName(nextSaved.fullName);
+      setBusinessName(nextSaved.businessName);
+      setHourlyRate(nextSaved.hourlyRate);
+      setBankName(nextSaved.bankName);
+      setAccountNumber(nextSaved.accountNumber);
+      setAccountHolder(nextSaved.accountHolder);
 
       toast.success("Pengaturan berhasil disimpan.");
       router.refresh();
     } catch {
-      toast.error("Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.");
+      toast.error("Tidak dapat terhubung ke server. Coba sekali lagi.");
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4 pb-20" noValidate>
       <div className="grid gap-4 lg:grid-cols-2">
+        {/* Kartu 1: Profil */}
         <Card className="border border-border/80 ring-0">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Building2 className="size-4 text-primary" aria-hidden="true" />
-              <CardTitle className="font-heading text-base font-semibold">
-                Profil Bisnis
+              <CardTitle className="font-heading text-base font-bold">
+                {SETTINGS_COPY.profileTitle}
               </CardTitle>
             </div>
-            <CardDescription>
-              Nama ini akan digunakan pada dokumen Change Order dan Invoice.
+            <CardDescription className="text-xs">
+              {SETTINGS_COPY.profileDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -193,28 +255,28 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
                 aria-describedby="email-help"
               />
               <p id="email-help" className="text-[11px] text-muted-foreground">
-                Email login tidak dapat diubah dari halaman ini.
+                Email masuk tidak dapat diubah dari halaman ini.
               </p>
             </div>
           </CardContent>
         </Card>
 
+        {/* Kartu 2: Tarif per jam */}
         <Card className="border border-border/80 ring-0">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Wallet className="size-4 text-primary" aria-hidden="true" />
-              <CardTitle className="font-heading text-base font-semibold">
-                Tarif &amp; Penagihan
+              <CardTitle className="font-heading text-base font-bold">
+                {SETTINGS_COPY.rateTitle}
               </CardTitle>
             </div>
-            <CardDescription>
-              Tarif default menjadi fallback saat kontrak tidak mencantumkan tarif
-              lembur.
+            <CardDescription className="text-xs">
+              {SETTINGS_COPY.rateDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="hourly-rate">Tarif per jam default (IDR)</Label>
+              <Label htmlFor="hourly-rate">{SETTINGS_COPY.rateLabel}</Label>
               <Input
                 id="hourly-rate"
                 name="default_hourly_rate_idr"
@@ -228,7 +290,7 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
                 disabled={saving}
               />
               <p className="text-[11px] text-muted-foreground">
-                Digunakan sebagai fallback perhitungan biaya tambahan.
+                {SETTINGS_COPY.rateHelper}
               </p>
             </div>
             <div className="space-y-1.5">
@@ -241,9 +303,6 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
                   <SelectItem value="IDR">IDR — Rupiah Indonesia</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
-                MVP hanya mendukung Rupiah (IDR).
-              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="timezone">Zona waktu</Label>
@@ -252,16 +311,17 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
           </CardContent>
         </Card>
 
+        {/* Kartu 3: Rekening */}
         <Card className="border border-border/80 ring-0 lg:col-span-2">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Landmark className="size-4 text-primary" aria-hidden="true" />
-              <CardTitle className="font-heading text-base font-semibold">
-                Informasi Rekening
+              <CardTitle className="font-heading text-base font-bold">
+                {SETTINGS_COPY.bankTitle}
               </CardTitle>
             </div>
-            <CardDescription>
-              Ditampilkan pada Invoice sebagai instruksi pembayaran pendukung.
+            <CardDescription className="text-xs">
+              {SETTINGS_COPY.bankDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -305,26 +365,54 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
               />
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col items-start gap-3 border-t border-border/70 bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Perubahan disimpan langsung ke profil akun Anda di Supabase.
-            </p>
-            <Button
-              type="submit"
-              size="lg"
-              className="h-9 shrink-0 px-4"
-              disabled={saving}
-            >
-              {saving ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Save className="size-4" aria-hidden="true" />
-              )}
-              {saving ? "Menyimpan…" : "Simpan Perubahan"}
-            </Button>
-          </CardFooter>
         </Card>
       </div>
+
+      {/* Tombol simpan muncul hanya jika ada perubahan (design.md Bagian 8.9) */}
+      <AnimatePresence>
+        {isDirty ? (
+          <motion.div
+            data-slot="settings-dirty-bar"
+            initial={
+              prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }
+            }
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col gap-3 rounded-[18px] border border-primary/35 bg-card p-4 shadow-md sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p className="text-xs font-medium text-foreground">
+              Ada perubahan yang belum disimpan.
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={saving}
+                onClick={handleResetChanges}
+                className="h-10 rounded-full px-4 text-xs"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Batalkan
+              </Button>
+              <Button
+                type="submit"
+                size="default"
+                disabled={saving}
+                className="h-10 rounded-full px-5 text-xs font-semibold sm:text-sm"
+              >
+                {saving ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="size-4" aria-hidden="true" />
+                )}
+                {saving ? SETTINGS_COPY.savingButton : SETTINGS_COPY.saveButton}
+              </Button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </form>
   );
 }

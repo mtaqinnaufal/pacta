@@ -29,10 +29,8 @@ import { toast } from "sonner";
 
 import { ScopeAuditPanel } from "@/components/agent/scope-audit-panel";
 
-import {
-  ContractStatusBadge,
-  getRevisionQuotaMeta,
-} from "@/components/projects/contract-status-badge";
+import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
+import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,15 +40,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  AUDIT_COPY,
+  CHANGE_ORDER_STATUS_LABELS,
+  CLAUSE_TYPE_LABELS,
+  CONTRACT_STATUS_LABELS,
+  DEMO_LABELS,
+  INVOICE_STATUS_LABELS,
+} from "@/lib/copy/labels";
 import {
   daysOverdue,
   formatDateTimeWIB,
   formatDateWIB,
   formatRupiah,
 } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type {
   ChangeOrder,
   ChangeOrderStatus,
@@ -128,18 +132,7 @@ function getLineItemsCount(value: unknown): number {
 }
 
 function getClauseTypeLabel(type: ClauseType): string {
-  switch (type) {
-    case "DELIVERABLE":
-      return "Deliverable";
-    case "EXCLUSION":
-      return "Eksklusi";
-    case "REVISION_RULE":
-      return "Aturan Revisi";
-    case "PAYMENT_TERM":
-      return "Termin";
-    default:
-      return "Pasal Umum";
-  }
+  return CLAUSE_TYPE_LABELS[type];
 }
 
 function ChangeOrderStatusBadge({ status }: { status: ChangeOrderStatus }) {
@@ -150,7 +143,7 @@ function ChangeOrderStatusBadge({ status }: { status: ChangeOrderStatus }) {
         className="border-success/35 bg-success/10 text-success"
       >
         <CheckCircle2 className="size-3" aria-hidden="true" />
-        CLIENT_APPROVED
+        {CHANGE_ORDER_STATUS_LABELS.CLIENT_APPROVED}
       </Badge>
     );
   }
@@ -160,7 +153,7 @@ function ChangeOrderStatusBadge({ status }: { status: ChangeOrderStatus }) {
         variant="outline"
         className="border-border bg-muted text-muted-foreground"
       >
-        CANCELLED
+        {CHANGE_ORDER_STATUS_LABELS.CANCELLED}
       </Badge>
     );
   }
@@ -169,7 +162,7 @@ function ChangeOrderStatusBadge({ status }: { status: ChangeOrderStatus }) {
       variant="outline"
       className="border-primary/35 bg-primary/10 text-primary"
     >
-      ISSUED
+      {CHANGE_ORDER_STATUS_LABELS.ISSUED}
     </Badge>
   );
 }
@@ -182,7 +175,7 @@ function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
         className="border-success/35 bg-success/10 text-success"
       >
         <CheckCircle2 className="size-3" aria-hidden="true" />
-        PAID
+        {INVOICE_STATUS_LABELS.PAID}
       </Badge>
     );
   }
@@ -192,16 +185,16 @@ function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
         variant="outline"
         className="border-border bg-muted text-muted-foreground"
       >
-        CANCELLED
+        {INVOICE_STATUS_LABELS.CANCELLED}
       </Badge>
     );
   }
   return (
     <Badge
       variant="outline"
-      className="border-warning/45 bg-warning/20 text-warning-foreground"
+      className="border-warning/60 bg-warning/35 text-warning-foreground"
     >
-      UNPAID
+      {INVOICE_STATUS_LABELS.UNPAID}
     </Badge>
   );
 }
@@ -226,10 +219,6 @@ export function ProjectDetailView({
 }: ProjectDetailViewProps) {
   const [copiedPortal, setCopiedPortal] = useState(false);
 
-  const quota = getRevisionQuotaMeta(
-    activeContract?.revisions_used,
-    activeContract?.revision_limit,
-  );
   const hasPortalActivity = changeOrders.length > 0 || invoices.length > 0;
   const isBaselineLocked = activeContract?.status === "ACTIVE_BASELINE";
   const hasPendingAddendum = project.pending_addendum_value_idr > 0;
@@ -248,7 +237,7 @@ export function ProjectDetailView({
     try {
       await navigator.clipboard.writeText(portalUrl);
       setCopiedPortal(true);
-      toast.success("Tautan Client Portal berhasil disalin.");
+      toast.success("Tautan halaman untuk klien berhasil disalin.");
       window.setTimeout(() => setCopiedPortal(false), 2000);
     } catch {
       // Fallback jika Clipboard API tidak tersedia
@@ -263,10 +252,12 @@ export function ProjectDetailView({
         document.execCommand("copy");
         document.body.removeChild(helper);
         setCopiedPortal(true);
-        toast.success("Tautan Client Portal berhasil disalin.");
+        toast.success("Tautan halaman untuk klien berhasil disalin.");
         window.setTimeout(() => setCopiedPortal(false), 2000);
       } catch {
-        toast.error("Gagal menyalin tautan. Buka Client Portal lalu salin URL.");
+        toast.error(
+          "Belum bisa menyalin tautan. Buka halaman klien lalu salin dari bilah alamat.",
+        );
       }
     }
   }
@@ -292,7 +283,7 @@ export function ProjectDetailView({
                   className="size-1.5 rounded-full bg-success"
                   aria-hidden="true"
                 />
-                Portal Aktif
+                Halaman klien aktif
               </Badge>
             ) : null}
             <Button
@@ -307,15 +298,15 @@ export function ProjectDetailView({
               ) : (
                 <Link2 className="size-3.5" aria-hidden="true" />
               )}
-              {copiedPortal ? "Tautan Disalin" : "Salin Tautan Client Portal"}
+              {copiedPortal ? "Tautan disalin" : "Salin tautan halaman klien"}
             </Button>
             {hasPortalActivity ? (
-              <Button asChild variant="ghost" size="icon-sm" title="Buka Client Portal">
+              <Button asChild variant="ghost" size="icon-sm" title="Buka halaman untuk klien">
                 <Link
                   href={`/portal/${project.portal_access_token}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Buka Client Portal di tab baru"
+                  aria-label="Buka halaman untuk klien di tab baru"
                 >
                   <ExternalLink className="size-3.5" aria-hidden="true" />
                 </Link>
@@ -326,9 +317,6 @@ export function ProjectDetailView({
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-medium tracking-wider text-primary uppercase">
-              Detail Proyek
-            </p>
             <ContractStatusBadge status={activeContract?.status ?? null} />
             {activeContract?.locked_at ? (
               <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -370,14 +358,14 @@ export function ProjectDetailView({
             {hasPendingAddendum ? (
               <Badge
                 variant="outline"
-                className="border-warning/45 bg-warning/20 text-[11px] text-warning-foreground"
+                className="border-warning/60 bg-warning/35 text-[11px] text-warning-foreground"
               >
                 +{formatRupiah(project.pending_addendum_value_idr)} menunggu
                 persetujuan
               </Badge>
             ) : (
               <p className="text-[11px] text-muted-foreground">
-                Tidak ada addendum tertunda
+                Belum ada tambahan kerja tertunda
               </p>
             )}
           </CardContent>
@@ -404,52 +392,14 @@ export function ProjectDetailView({
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center gap-1.5 text-xs">
               <ShieldCheck className="size-3.5 text-primary" aria-hidden="true" />
-              Kuota Revisi
+              Jatah revisi
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p
-                className={cn(
-                  "font-heading text-xl font-semibold tabular-nums",
-                  quota.isExhausted
-                    ? "text-destructive"
-                    : quota.isNearLimit
-                      ? "text-warning-foreground"
-                      : "text-foreground",
-                )}
-              >
-                {quota.label}
-              </p>
-              {quota.isExhausted ? (
-                <Badge variant="destructive" className="h-5 text-[10px]">
-                  <AlertTriangle className="size-3" aria-hidden="true" />
-                  Kuota habis
-                </Badge>
-              ) : quota.limit !== null ? (
-                <span className="text-[11px] text-muted-foreground">
-                  Sisa {Math.max(0, quota.limit - quota.used)}
-                </span>
-              ) : null}
-            </div>
-            {quota.limit !== null ? (
-              <Progress
-                value={quota.percent}
-                aria-label={`Kuota revisi ${quota.used} dari ${quota.limit}`}
-                className={cn(
-                  "h-2 bg-muted",
-                  quota.isExhausted
-                    ? "[&>[data-slot=progress-indicator]]:bg-destructive"
-                    : quota.isNearLimit
-                      ? "[&>[data-slot=progress-indicator]]:bg-warning"
-                      : "[&>[data-slot=progress-indicator]]:bg-primary",
-                )}
-              />
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Batas revisi belum ditentukan
-              </p>
-            )}
+          <CardContent className="pt-1">
+            <RevisionDotMeter
+              used={activeContract?.revisions_used}
+              limit={activeContract?.revision_limit}
+            />
           </CardContent>
         </Card>
 
@@ -457,7 +407,7 @@ export function ProjectDetailView({
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center gap-1.5 text-xs">
               <Clock className="size-3.5 text-primary" aria-hidden="true" />
-              Tarif Ekstra/Jam
+              Tarif tambahan per jam
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">
@@ -468,7 +418,7 @@ export function ProjectDetailView({
                 : "Belum ditetapkan"}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Dasar perhitungan Change Order
+              Dasar hitungan tambahan kerja
             </p>
           </CardContent>
         </Card>
@@ -478,7 +428,7 @@ export function ProjectDetailView({
       {!isBaselineLocked ? (
         <div
           role="status"
-          className="flex flex-col gap-3 rounded-xl border border-warning/45 bg-warning/15 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-[18px] border border-warning/65 bg-warning/25 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle
@@ -488,13 +438,13 @@ export function ProjectDetailView({
             <div className="space-y-0.5">
               <p className="text-sm font-semibold text-warning-foreground">
                 {activeContract
-                  ? "Baseline kontrak masih berstatus DRAFT"
-                  : "Proyek ini belum memiliki dokumen kontrak"}
+                  ? "Kontrak masih berupa draf"
+                  : "Proyek ini belum punya kontrak"}
               </p>
               <p className="text-xs leading-relaxed text-warning-foreground/90">
                 {activeContract
-                  ? "Klausul belum dikunci sebagai baseline aktif. Buat & kunci baseline kontrak baru melalui alur Proyek Baru sebelum menjalankan Audit Scope Creep."
-                  : "Unggah berkas PDF kontrak atau tempel teks SOW agar klausul deliverable, eksklusi, dan kuota revisi dapat dikunci."}
+                  ? "Kunci kontraknya dulu lewat halaman Proyek baru supaya Pacta bisa mengecek permintaan klien."
+                  : "Unggah PDF kontrak atau tempel teksnya agar hasil kerja, yang tidak termasuk, dan jatah revisi bisa dikunci."}
               </p>
             </div>
           </div>
@@ -502,11 +452,11 @@ export function ProjectDetailView({
             asChild
             variant="outline"
             size="sm"
-            className="h-8 shrink-0 bg-background text-xs text-foreground"
+            className="h-8 shrink-0 bg-card text-xs text-foreground"
           >
             <Link href="/projects/new">
               <Plus className="size-3.5" aria-hidden="true" />
-              Unggah / Kunci Kontrak
+              Unggah &amp; kunci kontrak
             </Link>
           </Button>
         </div>
@@ -517,15 +467,15 @@ export function ProjectDetailView({
         <TabsList className="flex w-full flex-wrap justify-start gap-1 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
           <TabsTrigger value="contract" className="h-8 flex-none px-3 text-xs sm:text-sm">
             <FileCheck2 className="size-3.5 shrink-0" aria-hidden="true" />
-            Kontrak &amp; Pasal
+            Kontrak
           </TabsTrigger>
           <TabsTrigger value="audit" className="h-8 flex-none px-3 text-xs sm:text-sm">
             <Bot className="size-3.5 shrink-0" aria-hidden="true" />
-            Audit Scope Creep
+            {AUDIT_COPY.tabLabel}
           </TabsTrigger>
           <TabsTrigger value="documents" className="h-8 flex-none px-3 text-xs sm:text-sm">
             <Receipt className="size-3.5 shrink-0" aria-hidden="true" />
-            Change Order &amp; Invoice
+            Dokumen
             {changeOrders.length + invoices.length > 0 ? (
               <Badge
                 variant="secondary"
@@ -537,22 +487,22 @@ export function ProjectDetailView({
           </TabsTrigger>
         </TabsList>
 
-        {/* Tab 1: Kontrak & Pasal */}
+        {/* Tab 1: Kontrak */}
         <TabsContent value="contract" className="space-y-4">
           <Card className="border border-border/80 ring-0">
             <CardHeader className="pb-3">
               <CardTitle className="font-heading text-base font-semibold">
-                Ringkasan Klausul Baseline
+                Ringkasan isi kontrak
               </CardTitle>
               <CardDescription className="text-xs">
                 {activeContract
-                  ? `Menampilkan ${clauses.length} pasal terstruktur dari dokumen kontrak ${activeContract.status}.`
-                  : "Belum ada klausul kontrak yang tersimpan untuk proyek ini."}
+                  ? `Menampilkan ${clauses.length} pasal dari kontrak (${CONTRACT_STATUS_LABELS[activeContract.status]}).`
+                  : "Belum ada pasal kontrak yang tersimpan untuk proyek ini."}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {!activeContract && clauses.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
+                <div className="rounded-[14px] border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
                   <FileText
                     className="mx-auto mb-2 size-6 text-muted-foreground"
                     aria-hidden="true"
@@ -561,8 +511,8 @@ export function ProjectDetailView({
                     Belum ada kontrak terpasang
                   </p>
                   <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-                    Unggah PDF kontrak atau tempel teks SOW agar Pacta dapat
-                    memecah deliverables, eksklusi, dan termin pembayaran.
+                    Unggah PDF kontrak atau tempel teksnya agar Pacta mencatat
+                    hasil kerja, yang tidak termasuk, dan jadwal pembayaran.
                   </p>
                 </div>
               ) : (
@@ -573,21 +523,21 @@ export function ProjectDetailView({
                       className="h-7 flex-none px-2.5 text-xs"
                     >
                       <ListChecks className="size-3.5 shrink-0" aria-hidden="true" />
-                      Deliverables ({deliverableClauses.length})
+                      Hasil kerja ({deliverableClauses.length})
                     </TabsTrigger>
                     <TabsTrigger
                       value="exclusions"
                       className="h-7 flex-none px-2.5 text-xs"
                     >
                       <ShieldBan className="size-3.5 shrink-0" aria-hidden="true" />
-                      Exclusions ({exclusionClauses.length})
+                      Tidak termasuk ({exclusionClauses.length})
                     </TabsTrigger>
                     <TabsTrigger
                       value="payments"
                       className="h-7 flex-none px-2.5 text-xs"
                     >
                       <Wallet className="size-3.5 shrink-0" aria-hidden="true" />
-                      Termin Pembayaran (
+                      Jadwal bayar (
                       {paymentTermsJson.length || paymentTermClauses.length})
                     </TabsTrigger>
                     <TabsTrigger
@@ -595,14 +545,14 @@ export function ProjectDetailView({
                       className="h-7 flex-none px-2.5 text-xs"
                     >
                       <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-                      Semua Pasal ({clauses.length})
+                      Semua pasal ({clauses.length})
                     </TabsTrigger>
                   </TabsList>
 
-                  {/* Sub-tab: Deliverables */}
+                  {/* Sub-tab: Hasil kerja */}
                   <TabsContent value="deliverables" className="space-y-3">
                     {deliverableClauses.length === 0 ? (
-                      <EmptyClauseBox text="Belum ada pasal deliverable yang tercatat pada kontrak ini." />
+                      <EmptyClauseBox text="Belum ada pasal hasil kerja yang tercatat pada kontrak ini." />
                     ) : (
                       deliverableClauses.map((clause) => (
                         <ClauseItemCard key={clause.id} clause={clause} />
@@ -610,10 +560,10 @@ export function ProjectDetailView({
                     )}
                   </TabsContent>
 
-                  {/* Sub-tab: Exclusions */}
+                  {/* Sub-tab: Tidak termasuk */}
                   <TabsContent value="exclusions" className="space-y-3">
                     {exclusionClauses.length === 0 ? (
-                      <EmptyClauseBox text="Belum ada pasal eksklusi (out-of-scope) yang tercatat pada kontrak ini." />
+                      <EmptyClauseBox text="Belum ada daftar pekerjaan yang dikecualikan pada kontrak ini." />
                     ) : (
                       exclusionClauses.map((clause) => (
                         <ClauseItemCard key={clause.id} clause={clause} />
@@ -683,11 +633,12 @@ export function ProjectDetailView({
           </Card>
         </TabsContent>
 
-        {/* Tab 2: Audit Scope Creep (F2) */}
+        {/* Tab 2: Cek permintaan */}
         <TabsContent value="audit" data-slot="scope-audit-slot" className="min-w-0">
           <ScopeAuditPanel
             project={project}
             activeContract={activeContract}
+            clauses={clauses}
             clausesCount={clauses.length}
             isBaselineLocked={isBaselineLocked}
             revisionUsed={activeContract?.revisions_used ?? 0}
@@ -695,25 +646,25 @@ export function ProjectDetailView({
           />
         </TabsContent>
 
-        {/* Tab 3: Change Order & Invoice */}
+        {/* Tab 3: Dokumen */}
         <TabsContent value="documents" className="space-y-4">
-          {/* Change Orders */}
+          {/* Tambahan kerja */}
           <Card className="border border-border/80 ring-0">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="size-4 text-primary" aria-hidden="true" />
                 <CardTitle className="font-heading text-base font-semibold">
-                  Change Order ({changeOrders.length})
+                  Tambahan kerja ({changeOrders.length})
                 </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Daftar addendum ruang lingkup yang telah diterbitkan atau
-                disetujui klien.
+                Daftar tambahan kerja di luar kontrak awal yang sudah dikirim
+                atau disetujui klien.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {changeOrders.length === 0 ? (
-                <EmptyClauseBox text="Belum ada Change Order yang diterbitkan untuk proyek ini." />
+                <EmptyClauseBox text="Belum ada tambahan kerja yang dibuat untuk proyek ini." />
               ) : (
                 changeOrders.map((co) => {
                   const itemsCount = getLineItemsCount(co.line_items_json);
@@ -783,23 +734,23 @@ export function ProjectDetailView({
             </CardContent>
           </Card>
 
-          {/* Invoices */}
+          {/* Tagihan */}
           <Card className="border border-border/80 ring-0">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 <Receipt className="size-4 text-primary" aria-hidden="true" />
                 <CardTitle className="font-heading text-base font-semibold">
-                  Invoice ({invoices.length})
+                  Tagihan ({invoices.length})
                 </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Tagihan termin proyek beserta status pelunasan dan indikator
-                keterlambatan.
+                Daftar tagihan proyek beserta status pelunasan dan info telat
+                bayar.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {invoices.length === 0 ? (
-                <EmptyClauseBox text="Belum ada invoice yang tercatat untuk proyek ini." />
+                <EmptyClauseBox text="Belum ada tagihan yang tercatat untuk proyek ini." />
               ) : (
                 invoices.map((inv) => {
                   const overdueDays =
@@ -866,7 +817,7 @@ export function ProjectDetailView({
                                 className="size-3.5"
                                 aria-hidden="true"
                               />
-                              Tautan Midtrans
+                              {DEMO_LABELS.sandboxPaymentLabel}
                             </a>
                           </Button>
                         ) : null}
