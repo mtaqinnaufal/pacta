@@ -69,7 +69,13 @@ export function DemoLoginButton({
   }
 
   return (
-    <div className={cn(showInlineError ? "flex flex-col gap-2" : "inline-flex")}>
+    <div
+      className={cn(
+        showInlineError
+          ? "inline-flex flex-col items-center gap-2 lg:items-start"
+          : "inline-flex",
+      )}
+    >
       <Button
         type="button"
         size={size}
