@@ -25,7 +25,7 @@ export function DemoLoginButton({
   loadingLabel = DEMO_LABELS.loginLoading,
   size = "lg",
   variant = "default",
-  showSparkle = true,
+  showSparkle = false,
   showArrow = true,
   showInlineError = false,
   className,
