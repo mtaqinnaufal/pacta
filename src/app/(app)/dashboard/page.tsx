@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import {
   getDashboardSummary,
   type DashboardSummary,
@@ -12,8 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Ringkasan dampak bisnis, proyek aktif, dan antrean persetujuan.",
+  title: PAGE_METADATA.dashboard.title,
+  description: PAGE_METADATA.dashboard.description,
 };
 
 function createEmptySummary(): DashboardSummary {

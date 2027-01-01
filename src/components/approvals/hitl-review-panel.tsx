@@ -74,6 +74,12 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  APPROVAL_COPY,
+  AUDIT_COPY,
+  EXECUTION_STEP_STATUS_LABELS,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import {
   asJsonRecord,
@@ -133,7 +139,7 @@ function getExecutionStatusBadge(status: ExecutionStepStatus) {
         className="shrink-0 gap-1 border-success/35 bg-success/10 text-[11px] text-success"
       >
         <CheckCircle2 className="size-3" aria-hidden="true" />
-        SUCCESS
+        {EXECUTION_STEP_STATUS_LABELS.SUCCESS}
       </Badge>
     );
   }
@@ -141,20 +147,20 @@ function getExecutionStatusBadge(status: ExecutionStepStatus) {
     return (
       <Badge
         variant="outline"
-        className="shrink-0 gap-1 border-destructive/40 bg-destructive/10 text-[11px] text-destructive"
+        className="shrink-0 gap-1 border-destructive/35 bg-[var(--luar-lembut)] text-[11px] text-destructive"
       >
         <XCircle className="size-3" aria-hidden="true" />
-        FAILED
+        {EXECUTION_STEP_STATUS_LABELS.FAILED}
       </Badge>
     );
   }
   return (
     <Badge
       variant="outline"
-      className="shrink-0 gap-1 border-warning/45 bg-warning/20 text-[11px] text-warning-foreground"
+      className="shrink-0 gap-1 border-warning/65 bg-warning/35 text-[11px] text-warning-foreground"
     >
       <Clock className="size-3" aria-hidden="true" />
-      PENDING
+      {EXECUTION_STEP_STATUS_LABELS.PENDING}
     </Badge>
   );
 }
@@ -446,7 +452,7 @@ export function HitlReviewPanel({
   function handleRemoveLineItem(itemId: string) {
     if (lineItems.length <= 1) {
       toast.warning(
-        "Minimal 1 item harus tersisa. Gunakan Minta Agen Revisi jika ingin menghapus semua item.",
+        "Minimal 1 item harus tersisa. Pakai Minta diperbaiki kalau ingin mengubah seluruh daftar.",
       );
       return;
     }
@@ -501,8 +507,8 @@ export function HitlReviewPanel({
       return;
     }
     if (isChangeOrder && lineItems.length === 0) {
-      setActionError("Minimal satu item Change Order diperlukan.");
-      toast.error("Minimal satu item Change Order diperlukan.");
+      setActionError("Minimal satu item tambahan kerja diperlukan.");
+      toast.error("Minimal satu item tambahan kerja diperlukan.");
       return;
     }
 
@@ -543,9 +549,10 @@ export function HitlReviewPanel({
       };
 
       if (response.status === 409) {
-        const msg =
-          data.error ??
-          "Permintaan persetujuan ini sudah diproses sebelumnya.";
+        const msg = humanizeApiError(
+          data.error,
+          "Usulan ini sudah diproses sebelumnya.",
+        );
         setActionError(msg);
         toast.info(msg);
         await refreshApprovalFromServer();
@@ -554,7 +561,9 @@ export function HitlReviewPanel({
       }
 
       if (!response.ok || !data.approval) {
-        throw new Error(data.error ?? "Gagal menyetujui permintaan.");
+        throw new Error(
+          humanizeApiError(data.error, "Belum bisa menyetujui usulan ini."),
+        );
       }
 
       setApproval(data.approval);
@@ -563,15 +572,13 @@ export function HitlReviewPanel({
           item.id === data.approval!.id ? data.approval! : item,
         ),
       );
-      toast.success(
-        "Persetujuan dicatat. Status eksekusi F4 ditampilkan di panel kiri.",
-      );
+      toast.success("Disetujui! Hasil pengiriman ditampilkan di samping.");
       router.refresh();
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : "Terjadi kesalahan saat menyetujui permintaan.";
+          ? humanizeApiError(error.message)
+          : "Terjadi kendala saat mengirim persetujuan.";
       setActionError(message);
       toast.error(message);
     } finally {
@@ -622,12 +629,15 @@ export function HitlReviewPanel({
 
       if (!response.ok || !data.new_approval) {
         throw new Error(
-          data.error ?? "Gagal meminta agen menyusun revisi baru.",
+          humanizeApiError(
+            data.error,
+            "Belum bisa menyusun ulang usulan. Coba sekali lagi.",
+          ),
         );
       }
 
       toast.success(
-        `Revisi v${data.new_approval.version} selesai dibuat dan menunggu persetujuan.`,
+        `Versi baru v${data.new_approval.version} sudah siap untuk kamu cek.`,
       );
       setRejectDialogOpen(false);
       router.push(`/approvals/${data.new_approval.id}`);
@@ -635,8 +645,8 @@ export function HitlReviewPanel({
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : "Terjadi kesalahan saat memproses revisi.";
+          ? humanizeApiError(error.message)
+          : "Terjadi kendala saat memperbaiki usulan.";
       setFeedbackError(message);
       toast.error(message);
     } finally {
@@ -690,7 +700,7 @@ export function HitlReviewPanel({
         ),
       );
       setDismissDialogOpen(false);
-      toast.success("Usulan dibatalkan permanen. Tidak ada aksi yang dikirim.");
+      toast.success("Usulan dibuang. Tidak ada yang terkirim ke klien.");
       router.refresh();
     } catch (error) {
       const message =
@@ -719,8 +729,10 @@ export function HitlReviewPanel({
       };
       if (!response.ok) {
         throw new Error(
-          data.error ??
-            "Endpoint retry F4 belum tersedia atau gagal dijalankan.",
+          humanizeApiError(
+            data.error,
+            "Belum bisa mengirim ulang langkah yang gagal.",
+          ),
         );
       }
       if (data.approval) {
@@ -728,13 +740,13 @@ export function HitlReviewPanel({
       } else {
         await refreshApprovalFromServer();
       }
-      toast.success("Percobaan ulang langkah eksekusi selesai dijalankan.");
+      toast.success("Langkah pengiriman yang gagal sudah dicoba ulang.");
       router.refresh();
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? error.message
-          : "Gagal menjalankan ulang langkah eksekusi.",
+          ? humanizeApiError(error.message)
+          : "Belum bisa mengirim ulang langkah yang gagal.",
       );
     } finally {
       setIsRetrying(false);
@@ -790,7 +802,7 @@ export function HitlReviewPanel({
                 className={cn("gap-1 text-[11px] font-semibold", riskMeta.className)}
               >
                 <RiskIcon className="size-3" aria-hidden="true" />
-                {approval.risk_level} · {riskMeta.label}
+                {riskMeta.label}
               </Badge>
               <Badge
                 variant="outline"
@@ -875,12 +887,12 @@ export function HitlReviewPanel({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* ================= PANEL KIRI: BUKTI & DAMPAK (5 kolom) ================= */}
         <div className="min-w-0 space-y-4 lg:col-span-5">
-          {/* Banner PAUSED_FOR_HUMAN (AC-1) */}
+          {/* Banner menunggu keputusan */}
           {isPending ? (
             <div
               role="status"
               data-slot="paused-for-human-banner"
-              className="rounded-xl border border-warning/50 bg-warning/15 p-4 text-warning-foreground"
+              className="rounded-[18px] border border-warning/70 bg-warning/30 p-4 text-warning-foreground"
             >
               <div className="flex items-start gap-3">
                 <PauseCircle
@@ -888,15 +900,11 @@ export function HitlReviewPanel({
                   aria-hidden="true"
                 />
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold tracking-wide">
-                      PAUSED_FOR_HUMAN
-                    </span>
-                  </div>
+                  <p className="text-sm font-semibold">
+                    {APPROVAL_COPY.waitingBannerTitle}
+                  </p>
                   <p className="text-xs leading-relaxed">
-                    Belum ada dokumen Change Order, Invoice, tautan pembayaran
-                    Midtrans, maupun email yang dikirim otomatis. Sistem
-                    menunggu keputusan eksplisit Anda.
+                    {APPROVAL_COPY.waitingBannerDescription}
                   </p>
                 </div>
               </div>
@@ -907,19 +915,19 @@ export function HitlReviewPanel({
           {approval.version > 1 && (appliedFeedback || revisionNotes) ? (
             <Card
               data-slot="revision-callout"
-              className="border border-primary/30 bg-primary/5 ring-0"
+              className="border border-primary/30 bg-accent/45 ring-0"
             >
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 font-heading text-sm font-semibold text-primary">
                   <History className="size-4 shrink-0" aria-hidden="true" />
-                  Catatan Revisi Agen (v{approval.version})
+                  Catatan perbaikan (v{approval.version})
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2.5 text-xs leading-relaxed">
                 {appliedFeedback ? (
-                  <div className="rounded-lg border border-primary/20 bg-card/90 p-2.5">
-                    <p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                      Umpan Balik Anda pada v{approval.version - 1}
+                  <div className="rounded-[12px] border border-primary/20 bg-card/90 p-2.5">
+                    <p className="mb-1 text-xs font-semibold text-muted-foreground">
+                      Catatanmu pada v{approval.version - 1}
                     </p>
                     <p className="break-words text-foreground">
                       &ldquo;{appliedFeedback}&rdquo;
@@ -928,8 +936,8 @@ export function HitlReviewPanel({
                 ) : null}
                 {revisionNotes ? (
                   <div>
-                    <p className="mb-0.5 text-[11px] font-semibold text-muted-foreground uppercase">
-                      Perubahan yang Diterapkan
+                    <p className="mb-0.5 text-xs font-semibold text-muted-foreground">
+                      Yang sudah diubah
                     </p>
                     <p className="break-words text-foreground/90">
                       {revisionNotes}
@@ -940,7 +948,7 @@ export function HitlReviewPanel({
             </Card>
           ) : null}
 
-          {/* Progres Eksekusi F4 (muncul saat APPROVED) */}
+          {/* Hasil pengiriman (muncul saat APPROVED) */}
           {approval.status === "APPROVED" ? (
             <Card
               data-slot="execution-status-card"
@@ -954,10 +962,10 @@ export function HitlReviewPanel({
                         className="size-4 shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      Progres Eksekusi F4
+                      {APPROVAL_COPY.executionCardTitle}
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Status pemrosesan otomatis pasca-persetujuan manusia.
+                      {APPROVAL_COPY.executionCardDescription}
                     </CardDescription>
                   </div>
                   {executionInfo.hasFailed ? (
@@ -977,24 +985,20 @@ export function HitlReviewPanel({
                       ) : (
                         <RefreshCw className="size-3.5" aria-hidden="true" />
                       )}
-                      Retry Langkah Gagal
+                      {APPROVAL_COPY.retryButton}
                     </Button>
                   ) : null}
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
                 {executionInfo.allPending ? (
-                  <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/45 p-3 text-xs text-muted-foreground">
+                  <div className="flex items-start gap-2 rounded-[14px] border border-border bg-muted/45 p-3 text-xs text-muted-foreground">
                     <Info
                       className="mt-0.5 size-4 shrink-0 text-primary"
                       aria-hidden="true"
                     />
                     <p className="leading-relaxed">
-                      <strong>Mode Stub Aktif:</strong> Persetujuan telah
-                      tersimpan dan seluruh langkah eksekusi diinisialisasi ke{" "}
-                      <span className="font-mono">PENDING</span>. Pembuatan PDF,
-                      tautan Midtrans Sandbox, dan pengiriman Resend penuh
-                      aktif pada tahap F4 berikutnya.
+                      {APPROVAL_COPY.executionPendingNote}
                     </p>
                   </div>
                 ) : null}
@@ -1004,7 +1008,7 @@ export function HitlReviewPanel({
                     <li
                       key={step.key}
                       data-slot={`execution-step-${step.key}`}
-                      className="rounded-lg border border-border/70 bg-card p-3"
+                      className="rounded-[14px] border border-border/70 bg-card p-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -1018,8 +1022,8 @@ export function HitlReviewPanel({
                         {getExecutionStatusBadge(step.status)}
                       </div>
                       {step.errorMessage ? (
-                        <p className="mt-2 rounded-md bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive break-words">
-                          {step.errorMessage}
+                        <p className="mt-2 rounded-md bg-[var(--luar-lembut)] px-2.5 py-1.5 text-[11px] text-destructive break-words">
+                          {humanizeApiError(step.errorMessage, step.errorMessage)}
                         </p>
                       ) : null}
                     </li>
@@ -1038,8 +1042,8 @@ export function HitlReviewPanel({
               </CardTitle>
               <CardDescription className="text-xs">
                 {isChangeOrder
-                  ? "Usulan awal agen dibandingkan dengan nilai final hasil peninjauan manusia."
-                  : "Nominal tagihan invoice tetap sesuai dokumen kontrak."}
+                  ? "Hitungan awal Capi dibandingkan dengan angka akhir setelah kamu cek."
+                  : "Nominal tagihan mengikuti dokumen kontrak yang berlaku."}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1153,9 +1157,9 @@ export function HitlReviewPanel({
                 </>
               ) : (
                 <div className="space-y-2.5 text-xs">
-                  <div className="rounded-lg border border-border/70 bg-muted/35 p-3">
-                    <p className="text-[11px] font-medium text-muted-foreground uppercase">
-                      Nominal Invoice
+                  <div className="rounded-[14px] border border-border/70 bg-muted/35 p-3">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Nominal tagihan
                     </p>
                     <p
                       data-slot="final-total-idr"
@@ -1166,7 +1170,7 @@ export function HitlReviewPanel({
                   </div>
                   {invoiceNumber ? (
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Nomor Invoice</span>
+                      <span className="text-muted-foreground">Nomor tagihan</span>
                       <span className="font-mono font-medium text-foreground">
                         {invoiceNumber}
                       </span>
@@ -1214,18 +1218,18 @@ export function HitlReviewPanel({
                   className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
-                Bukti Kutipan Pasal Kontrak
+                Kenapa ditagih (kutipan pasal)
               </CardTitle>
               <CardDescription className="text-xs">
-                Verifikasi grounding terhadap baseline kontrak aktif (
-                {contractClauses.length} pasal terindeks).
+                Dicocokkan dengan kontrak terkunci ({contractClauses.length}{" "}
+                pasal).
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {revisionSummary ? (
-                <div className="rounded-lg border border-border/70 bg-muted/35 p-3 text-xs leading-relaxed text-foreground/90 break-words">
-                  <p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                    Ringkasan Analisis Agen
+                <div className="rounded-[14px] border border-border/70 bg-muted/35 p-3 text-xs leading-relaxed text-foreground/90 break-words">
+                  <p className="mb-1 text-xs font-semibold text-muted-foreground">
+                    Ringkasan pengecekan
                   </p>
                   {revisionSummary}
                 </div>
@@ -1237,15 +1241,15 @@ export function HitlReviewPanel({
                     <div
                       key={`${evidence.clause_ref ?? "none"}-${idx}`}
                       className={cn(
-                        "rounded-lg border p-3 text-xs",
+                        "rounded-[14px] border p-3 text-xs",
                         evidence.grounding_verified
                           ? "border-border/80 bg-card"
-                          : "border-warning/50 bg-warning/10",
+                          : "border-warning/70 bg-warning/25",
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="font-semibold text-foreground break-words">
-                          {evidence.clause_ref ?? "Tanpa Nomor Pasal"}
+                          {evidence.clause_ref ?? "Tanpa nomor pasal"}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {evidence.confidence_score !== null ? (
@@ -1266,15 +1270,15 @@ export function HitlReviewPanel({
                                 className="size-3"
                                 aria-hidden="true"
                               />
-                              Terverifikasi
+                              {AUDIT_COPY.verifiedClause}
                             </Badge>
                           ) : (
                             <Badge
                               variant="outline"
-                              className="gap-1 border-warning/50 bg-warning/20 text-[10px] text-warning-foreground"
+                              className="gap-1 border-warning/70 bg-warning/45 text-[10px] text-warning-foreground"
                             >
                               <ShieldX className="size-3" aria-hidden="true" />
-                              Klausul Tidak Terverifikasi — Wajib Tinjau Manusia
+                              {AUDIT_COPY.unverifiedClause}
                             </Badge>
                           )}
                         </div>
@@ -1282,41 +1286,41 @@ export function HitlReviewPanel({
 
                       {evidence.source_title ? (
                         <p className="mt-1 text-[11px] text-muted-foreground break-words">
-                          Terkait item: {evidence.source_title}
+                          Terkait: {evidence.source_title}
                         </p>
                       ) : null}
 
                       {evidence.verbatim_quote ? (
-                        <blockquote className="mt-2 rounded-r-md border-l-2 border-primary/40 bg-muted/45 px-2.5 py-2 leading-relaxed text-muted-foreground italic break-words">
-                          &ldquo;{evidence.verbatim_quote}&rdquo;
+                        <blockquote className="mt-2 rounded-r-md border-l-2 border-primary/40 bg-muted/45 px-2.5 py-2 leading-relaxed text-foreground/90 italic break-words">
+                          <span className="stabilo-mark">
+                            &ldquo;{evidence.verbatim_quote}&rdquo;
+                          </span>
                         </blockquote>
                       ) : null}
 
                       {evidence.grounding_warning ? (
                         <p className="mt-2 text-[11px] font-medium text-warning-foreground break-words">
-                          {evidence.grounding_warning}
+                          {humanizeApiError(
+                            evidence.grounding_warning,
+                            evidence.grounding_warning,
+                          )}
                         </p>
                       ) : null}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed border-border bg-muted/25 p-4 text-center text-xs text-muted-foreground">
-                  Tidak ada kutipan pasal spesifik yang dilampirkan pada usulan
-                  ini. Pastikan Anda meninjau konteks sebelum menyetujui.
+                <div className="rounded-[14px] border border-dashed border-border bg-muted/25 p-4 text-center text-xs text-muted-foreground">
+                  Tidak ada kutipan pasal khusus yang dilampirkan. Cek dulu
+                  sebelum menyetujui.
                 </div>
               )}
 
               {agentRun ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
-                  <span>
-                    Agent Run:{" "}
-                    <span className="font-mono text-foreground/80">
-                      {agentRun.agent_type}
-                    </span>
-                  </span>
+                  <span>Diperiksa oleh Capi</span>
                   <span className="tabular-nums">
-                    {toolLogs.length} log tool tercatat
+                    {toolLogs.length} langkah pemeriksaan tercatat
                   </span>
                 </div>
               ) : null}
@@ -1337,12 +1341,11 @@ export function HitlReviewPanel({
                         className="size-4 shrink-0 text-primary"
                         aria-hidden="true"
                       />
-                      Parameter Change Order
+                      Rincian tambahan kerja
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Sesuaikan estimasi jam, tarif, hapus item (min. 1 item),
-                      diskon, dan tenggat baru. Total diperbarui otomatis secara
-                      real-time.
+                      Ubah perkiraan jam, tarif, diskon, atau tenggat baru. Total
+                      langsung terhitung otomatis.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
@@ -1575,7 +1578,7 @@ export function HitlReviewPanel({
                 </Card>
               ) : null}
 
-              {/* Tone Negotiation Center */}
+              {/* Pilih gaya bahasa */}
               <Card className="border border-border/80 ring-0">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
@@ -1583,12 +1586,10 @@ export function HitlReviewPanel({
                       className="size-4 shrink-0 text-primary"
                       aria-hidden="true"
                     />
-                    Tone Negotiation Center
+                    {APPROVAL_COPY.toneSectionTitle}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Pilih 1 dari 3 nada diplomatis Bahasa Indonesia (instan dari
-                    cache tanpa memanggil API), lalu sunting pesan bebas sebelum
-                    disetujui.
+                    {APPROVAL_COPY.toneSectionDescription}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -1781,7 +1782,9 @@ export function HitlReviewPanel({
                         ) : (
                           <CheckCircle2 className="size-4" aria-hidden="true" />
                         )}
-                        {isApproving ? "Memproses..." : "Approve & Execute"}
+                        {isApproving
+                          ? APPROVAL_COPY.approvingButton
+                          : APPROVAL_COPY.approveButton}
                       </Button>
 
                       <Button
@@ -1796,7 +1799,7 @@ export function HitlReviewPanel({
                         className="h-10 gap-2"
                       >
                         <RefreshCw className="size-4" aria-hidden="true" />
-                        Minta Agen Revisi
+                        {APPROVAL_COPY.reviseButton}
                       </Button>
                     </div>
 
@@ -1806,10 +1809,10 @@ export function HitlReviewPanel({
                       data-slot="dismiss-approval-btn"
                       disabled={isAnySubmitting}
                       onClick={() => setDismissDialogOpen(true)}
-                      className="h-10 gap-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      className="h-10 gap-1.5 text-muted-foreground hover:bg-[var(--luar-lembut)] hover:text-destructive"
                     >
                       <Ban className="size-4" aria-hidden="true" />
-                      Batalkan Permanen
+                      {APPROVAL_COPY.dismissButton}
                     </Button>
                   </div>
                 </CardContent>
@@ -1867,7 +1870,7 @@ export function HitlReviewPanel({
                     </p>
                     <p className="text-sm leading-relaxed text-foreground break-words">
                       {approval.human_feedback ||
-                        "Dibatalkan permanen oleh pengguna tanpa alasan tambahan."}
+                        "Usulan dibuang tanpa alasan tambahan."}
                     </p>
                   </div>
                 ) : null}
@@ -1943,7 +1946,7 @@ export function HitlReviewPanel({
         </div>
       </div>
 
-      {/* Dialog: Minta Agen Revisi (Reject with Feedback) */}
+      {/* Dialog: Minta diperbaiki */}
       <Dialog
         open={rejectDialogOpen}
         onOpenChange={(open) => {
@@ -1954,20 +1957,19 @@ export function HitlReviewPanel({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-semibold">
-              Minta Agen Revisi
+              {APPROVAL_COPY.reviseButton}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Tulis arahan revisi spesifik (minimal {MIN_FEEDBACK_LENGTH}{" "}
-              karakter). Versi v{approval.version} akan ditandai sebagai{" "}
-              <strong>Direvisi</strong> dan agen akan menyusun draf baru v
-              {approval.version + 1} di antrean HITL.
+              Tulis catatan perbaikan (minimal {MIN_FEEDBACK_LENGTH} karakter).
+              Capi akan menyusun versi baru v{approval.version + 1} di Perlu
+              disetujui tanpa mengirim apa pun dulu.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 py-2">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="revision-feedback-textarea" className="text-xs font-medium">
-                Umpan Balik Revisi
+                Catatan perbaikan
               </Label>
               <span
                 className={cn(
@@ -1991,7 +1993,7 @@ export function HitlReviewPanel({
                 if (feedbackError) setFeedbackError(null);
               }}
               rows={4}
-              placeholder="Contoh: Keluarkan item revisi minor dan beri diskon Rp 300.000 pada fitur baru."
+              placeholder="Contoh: Keluarkan revisi kecil dan beri diskon Rp300.000 untuk fitur baru…"
               className="resize-y bg-card text-sm"
             />
             {feedbackError ? (
@@ -2026,13 +2028,15 @@ export function HitlReviewPanel({
               ) : (
                 <RefreshCw className="size-4" aria-hidden="true" />
               )}
-              {isRejecting ? "Menyusun Revisi..." : "Kirim Feedback & Revisi"}
+              {isRejecting
+                ? APPROVAL_COPY.revisingButton
+                : "Kirim catatan perbaikan"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Batalkan Permanen (Dismiss) */}
+      {/* Dialog: Buang usulan ini */}
       <Dialog
         open={dismissDialogOpen}
         onOpenChange={(open) => {
@@ -2043,20 +2047,19 @@ export function HitlReviewPanel({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading text-lg font-semibold">
-              Batalkan Permanen?
+              {APPROVAL_COPY.dismissButton}?
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
-              Usulan v{approval.version} akan ditandai{" "}
-              <strong>Dibatalkan (REJECTED)</strong>. Tidak ada Change Order,
-              Invoice, tautan pembayaran, maupun email yang akan dibuat atau
-              dikirim.
+              Usulan v{approval.version} akan dibatalkan. Tidak ada dokumen
+              tambahan kerja, tagihan, link pembayaran, atau email yang
+              terkirim.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2 py-2">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="dismiss-reason-textarea" className="text-xs font-medium">
-                Alasan Pembatalan (Opsional)
+                Alasan pembatalan (opsional)
               </Label>
               <span className="text-[11px] tabular-nums text-muted-foreground">
                 {dismissReason.length}/{MAX_DISMISS_REASON_LENGTH}
@@ -2069,7 +2072,7 @@ export function HitlReviewPanel({
               disabled={isDismissing}
               onChange={(e) => setDismissReason(e.target.value)}
               rows={3}
-              placeholder="Mis. Klien membatalkan permintaan tambahan."
+              placeholder="Misalnya: klien membatalkan permintaan tambahan…"
               className="resize-y bg-card text-sm"
             />
           </div>
@@ -2096,7 +2099,9 @@ export function HitlReviewPanel({
               ) : (
                 <Ban className="size-4" aria-hidden="true" />
               )}
-              {isDismissing ? "Membatalkan..." : "Ya, Batalkan Permanen"}
+              {isDismissing
+                ? APPROVAL_COPY.dismissingButton
+                : "Ya, buang usulan ini"}
             </Button>
           </DialogFooter>
         </DialogContent>

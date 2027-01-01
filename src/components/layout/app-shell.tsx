@@ -27,6 +27,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { BRAND, DEMO_LABELS, NAV_LABELS } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -38,16 +39,16 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/projects", label: "Proyek & Kontrak", icon: FolderKanban },
+  { href: "/dashboard", label: NAV_LABELS.dashboard, icon: LayoutDashboard },
+  { href: "/projects", label: NAV_LABELS.projects, icon: FolderKanban },
   {
     href: "/approvals",
-    label: "Persetujuan HITL",
+    label: NAV_LABELS.approvals,
     icon: ShieldCheck,
     showPendingBadge: true,
   },
-  { href: "/audit-log", label: "Audit Trail", icon: ScrollText },
-  { href: "/settings", label: "Pengaturan", icon: Settings },
+  { href: "/audit-log", label: NAV_LABELS.auditLog, icon: ScrollText },
+  { href: "/settings", label: NAV_LABELS.settings, icon: Settings },
 ];
 
 type AppShellProps = {
@@ -79,11 +80,14 @@ function BrandMark({ onNavigate }: { onNavigate?: () => void }) {
         <Scale className="size-5" aria-hidden="true" />
       </span>
       <span className="flex flex-col leading-tight">
-        <span className="font-heading text-lg font-semibold tracking-tight text-foreground">
-          Pacta
+        <span
+          translate="no"
+          className="font-heading text-lg font-bold tracking-tight text-foreground"
+        >
+          {BRAND.name}
         </span>
         <span className="text-[11px] text-muted-foreground">
-          Kontrak aktif, bayar tepat
+          {BRAND.shortTagline}
         </span>
       </span>
     </Link>
@@ -109,8 +113,9 @@ function SidebarBody({
   const safeCount = Math.max(0, Math.trunc(pendingApprovalsCount));
 
   const displayName =
-    userName?.trim() || (isDemoAccount ? "Akun Demo" : "Pengguna Pacta");
-  const displayEmail = userEmail?.trim() || (isDemoAccount ? "Akun demo sandbox" : "—");
+    userName?.trim() || (isDemoAccount ? "Akun coba" : "Pengguna Pacta");
+  const displayEmail =
+    userEmail?.trim() || (isDemoAccount ? DEMO_LABELS.badge : "—");
 
   async function handleSignOut() {
     if (signingOut) return;
@@ -184,13 +189,13 @@ function SidebarBody({
 
       <div className="shrink-0 space-y-3 p-4">
         {isDemoAccount ? (
-          <div className="rounded-lg border border-sidebar-border bg-card/70 p-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+          <div className="rounded-[14px] border border-sidebar-border bg-card/85 p-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
-              Mode Sandbox
+              {DEMO_LABELS.badge}
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-              Data sintetis &amp; pembayaran Midtrans Sandbox. Tidak ada uang asli.
+              {DEMO_LABELS.badgeDescription}
             </p>
           </div>
         ) : null}
@@ -267,9 +272,9 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh">
       {/* Sidebar desktop (>= 1024px) */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar lg:backdrop-blur-md">
         <SidebarBody
           pendingApprovalsCount={livePendingCount}
           isDemoAccount={isDemoAccount}
@@ -279,7 +284,7 @@ export function AppShell({
       </aside>
 
       {/* Header mobile (< 1024px) */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-backdrop-filter:bg-background/80 lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border/70 bg-card/80 px-3 backdrop-blur-md lg:hidden">
         <Button
           type="button"
           variant="ghost"

@@ -35,13 +35,10 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { DEMO_LABELS, humanizeApiError } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/client";
 
-const DEMO_HIGHLIGHTS = [
-  "Redesign Website Kopi Nusantara — kuota revisi 2/2 habis, siap uji Scope Creep",
-  "Aplikasi Mobile Katalog Batik Kreasi — invoice UNPAID jatuh tempo H+9 Rp4.500.000",
-  "Branding & Pitch Deck Studio Arsitek Lokal — Change Order disetujui & invoice lunas",
-];
+const DEMO_HIGHLIGHTS = DEMO_LABELS.resetDialogItems;
 
 function translateAuthError(message: string): string {
   const lower = message.toLowerCase();
@@ -100,17 +97,17 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
         | null;
 
       if (!response.ok) {
-        throw new Error(data?.error ?? "Gagal masuk dengan akun demo.");
+        throw new Error(humanizeApiError(data?.error, DEMO_LABELS.loginError));
       }
 
-      toast.success("Berhasil masuk sebagai Akun Demo.");
+      toast.success(DEMO_LABELS.loginSuccess);
       router.replace(data?.redirectTo ?? "/dashboard");
       router.refresh();
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? error.message
-          : "Gagal masuk dengan akun demo. Coba lagi.",
+          ? humanizeApiError(error.message, DEMO_LABELS.loginError)
+          : DEMO_LABELS.loginError,
       );
       setDemoLoading(false);
     }
@@ -200,18 +197,18 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
   return (
     <div className="grid w-full max-w-5xl items-start gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:gap-6">
       {/* Kartu Demo menonjol */}
-      <Card className="order-1 overflow-hidden border border-primary/30 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-md ring-0 lg:sticky lg:top-8">
+      <Card className="order-1 overflow-hidden border border-primary/25 bg-primary text-primary-foreground shadow-md ring-0 lg:sticky lg:top-8">
         <CardHeader className="space-y-3">
           <Badge className="h-6 w-fit gap-1.5 rounded-full bg-primary-foreground/15 px-3 text-[11px] font-medium text-primary-foreground hover:bg-primary-foreground/15">
             <Sparkles className="size-3" aria-hidden="true" />
-            Untuk Pengujian &amp; Juri
+            {DEMO_LABELS.badge}
           </Badge>
-          <CardTitle className="font-heading text-2xl leading-tight font-semibold tracking-tight sm:text-[1.7rem]">
-            <h1>Masuk Instan dengan Akun Demo</h1>
+          <CardTitle className="font-heading text-2xl leading-tight font-bold tracking-tight sm:text-[1.7rem]">
+            <h1>{DEMO_LABELS.loginCta}</h1>
           </CardTitle>
           <CardDescription className="text-sm leading-relaxed text-primary-foreground/85">
-            Satu klik untuk masuk ke ruang kerja Pacta yang sudah terisi data
-            sintetis lengkap—tanpa registrasi, tanpa menunggu email verifikasi.
+            Satu klik untuk langsung melihat ruang kerja Pacta lengkap dengan
+            3 proyek contoh—tanpa daftar dan tanpa email verifikasi.
           </CardDescription>
         </CardHeader>
 
@@ -221,24 +218,24 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
             size="lg"
             onClick={handleDemoLogin}
             disabled={demoLoading}
-            className="h-auto min-h-11 w-full gap-2 bg-background px-4 py-3 text-sm font-semibold whitespace-normal text-primary shadow-sm hover:bg-background/90 disabled:opacity-80"
+            className="h-auto min-h-11 w-full gap-2 bg-card px-4 py-3 text-sm font-semibold whitespace-normal text-primary shadow-sm hover:bg-card/90 disabled:opacity-80"
           >
             {demoLoading ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Menyiapkan akun demo…
+                {DEMO_LABELS.loginLoading}
               </>
             ) : (
               <>
                 <LogIn className="size-4" aria-hidden="true" />
-                Masuk Instan dengan Akun Demo (Untuk Pengujian &amp; Juri)
+                {DEMO_LABELS.loginCta}
               </>
             )}
           </Button>
 
-          <div className="rounded-xl border border-primary-foreground/20 bg-primary-foreground/10 p-4">
-            <p className="mb-2.5 text-[11px] font-semibold tracking-wide text-primary-foreground/80 uppercase">
-              3 Proyek Sintetis Siap Uji
+          <div className="rounded-[14px] border border-primary-foreground/20 bg-primary-foreground/10 p-4">
+            <p className="mb-2.5 text-xs font-semibold text-primary-foreground">
+              3 proyek contoh yang sudah disiapkan
             </p>
             <ul className="space-y-2.5">
               {DEMO_HIGHLIGHTS.map((item) => (
@@ -257,28 +254,22 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
           </div>
         </CardContent>
 
-        <CardFooter className="border-t border-primary-foreground/15 bg-primary-foreground/5 text-[11px] leading-relaxed text-primary-foreground/80">
+        <CardFooter className="border-t border-primary-foreground/15 bg-primary-foreground/5 text-xs leading-relaxed text-primary-foreground/85">
           <ShieldCheck className="mr-1.5 size-3.5 shrink-0" aria-hidden="true" />
-          100% data sintetis, Midtrans Sandbox, dan dapat direset kapan saja dari
-          dalam aplikasi.
+          Semua data contoh, memakai pembayaran uji coba, dan bisa diulang dari
+          awal kapan saja.
         </CardFooter>
       </Card>
 
       {/* Kartu Masuk / Daftar reguler */}
-      <Card className="order-2 border border-border/80 shadow-sm ring-0">
+      <Card className="glass order-2 shadow-sm ring-0">
         <CardHeader className="space-y-1.5">
-          <Badge
-            variant="outline"
-            className="mb-1 h-5 w-fit border-primary/25 text-[11px] text-primary"
-          >
-            Akses Akun
-          </Badge>
-          <CardTitle className="font-heading text-xl font-semibold tracking-tight">
-            Akun Reguler
+          <CardTitle className="font-heading text-xl font-bold tracking-tight">
+            Pakai akunmu sendiri
           </CardTitle>
           <CardDescription className="leading-relaxed">
-            Masuk atau daftar dengan email dan kata sandi untuk mengelola data
-            proyek Anda sendiri.
+            Masuk atau daftar dengan email dan kata sandi untuk menyimpan
+            proyek dan kontrakmu sendiri.
           </CardDescription>
         </CardHeader>
 
@@ -354,7 +345,7 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
                   disabled={demoLoading}
                   className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60"
                 >
-                  Gunakan Akun Demo
+                  Pakai akun coba
                   <ArrowRight className="size-3" aria-hidden="true" />
                 </button>
               </p>
@@ -443,21 +434,21 @@ export function LoginPanel({ redirectTo }: { redirectTo: string }) {
                 </Button>
               </form>
 
-              <p className="mt-4 rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-4 rounded-[14px] border border-border bg-card/80 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 <FileText className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden="true" />
-                Jika konfirmasi email diaktifkan di server, Anda perlu membuka
-                tautan verifikasi di kotak masuk sebelum dapat masuk.
+                Setelah mendaftar, cek kotak masuk emailmu bila diminta
+                konfirmasi akun.
               </p>
             </TabsContent>
           </Tabs>
         </CardContent>
 
-        <CardFooter className="border-t border-border/70 bg-muted/30 text-xs text-muted-foreground">
+        <CardFooter className="border-t border-border/70 bg-card/50 text-xs text-muted-foreground">
           <ShieldCheck
             className="mr-1.5 size-3.5 shrink-0 text-success"
             aria-hidden="true"
           />
-          Sesi Anda dilindungi cookie Supabase yang hanya aktif di server.
+          Tidak ada yang terkirim ke klien tanpa izinmu.
         </CardFooter>
       </Card>
     </div>

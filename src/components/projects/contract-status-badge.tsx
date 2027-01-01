@@ -1,6 +1,10 @@
 import { CheckCircle2, FileClock, FileQuestion } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  CONTRACT_EMPTY_STATUS_LABEL,
+  CONTRACT_STATUS_LABELS,
+} from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 import type { ContractDocumentStatus } from "@/types/database";
 
@@ -23,7 +27,7 @@ export function ContractStatusBadge({
         )}
       >
         <CheckCircle2 className="size-3" aria-hidden="true" />
-        ACTIVE_BASELINE
+        {CONTRACT_STATUS_LABELS.ACTIVE_BASELINE}
       </Badge>
     );
   }
@@ -33,12 +37,12 @@ export function ContractStatusBadge({
       <Badge
         variant="outline"
         className={cn(
-          "border-warning/40 bg-warning/20 text-warning-foreground",
+          "border-warning/60 bg-warning/35 text-warning-foreground",
           className,
         )}
       >
         <FileClock className="size-3" aria-hidden="true" />
-        DRAFT
+        {CONTRACT_STATUS_LABELS.DRAFT}
       </Badge>
     );
   }
@@ -49,7 +53,7 @@ export function ContractStatusBadge({
       className={cn("border-border bg-muted/60 text-muted-foreground", className)}
     >
       <FileQuestion className="size-3" aria-hidden="true" />
-      Belum ada kontrak
+      {CONTRACT_EMPTY_STATUS_LABEL}
     </Badge>
   );
 }

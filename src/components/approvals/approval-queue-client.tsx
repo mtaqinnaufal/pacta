@@ -26,6 +26,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  APPROVAL_ACTION_LABELS,
+  APPROVAL_COPY,
+  APPROVAL_STATUS_LABELS,
+  NAV_LABELS,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 
 export interface ApprovalQueueClientProps {
@@ -43,26 +50,26 @@ const STATUS_TABS: ReadonlyArray<{
 }> = [
   {
     value: "PENDING_APPROVAL",
-    label: "Menunggu Persetujuan",
-    shortLabel: "Menunggu",
+    label: APPROVAL_STATUS_LABELS.PENDING_APPROVAL.label,
+    shortLabel: APPROVAL_STATUS_LABELS.PENDING_APPROVAL.shortLabel,
     countKey: "pending_approval",
   },
   {
     value: "APPROVED",
-    label: "Disetujui",
-    shortLabel: "Disetujui",
+    label: APPROVAL_STATUS_LABELS.APPROVED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.APPROVED.shortLabel,
     countKey: "approved",
   },
   {
     value: "REVISED",
-    label: "Direvisi",
-    shortLabel: "Direvisi",
+    label: APPROVAL_STATUS_LABELS.REVISED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.REVISED.shortLabel,
     countKey: "revised",
   },
   {
     value: "REJECTED",
-    label: "Dibatalkan",
-    shortLabel: "Dibatalkan",
+    label: APPROVAL_STATUS_LABELS.REJECTED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.REJECTED.shortLabel,
     countKey: "rejected",
   },
   {
@@ -78,9 +85,17 @@ const ACTION_FILTERS: ReadonlyArray<{
   label: string;
   icon: typeof ShieldCheck;
 }> = [
-  { value: "ALL", label: "Semua Aksi", icon: ShieldCheck },
-  { value: "CHANGE_ORDER", label: "Change Order", icon: Receipt },
-  { value: "OVERDUE_REMINDER", label: "Pengingat Overdue", icon: Clock },
+  { value: "ALL", label: "Semua jenis", icon: ShieldCheck },
+  {
+    value: "CHANGE_ORDER",
+    label: APPROVAL_ACTION_LABELS.CHANGE_ORDER.label,
+    icon: Receipt,
+  },
+  {
+    value: "OVERDUE_REMINDER",
+    label: APPROVAL_ACTION_LABELS.OVERDUE_REMINDER.label,
+    icon: Clock,
+  },
 ];
 
 function getEmptyCopy(
@@ -89,9 +104,9 @@ function getEmptyCopy(
 ): { title: string; description: string } {
   if (actionFilter === "CHANGE_ORDER" && statusFilter === "PENDING_APPROVAL") {
     return {
-      title: "Belum ada Change Order menunggu persetujuan",
+      title: "Belum ada tambahan kerja yang perlu disetujui",
       description:
-        "Saat agen audit mendeteksi permintaan di luar ruang lingkup, usulan Change Order lengkap dengan kutipan pasal akan berhenti di sini untuk Anda tinjau.",
+        "Saat Capi menemukan permintaan di luar kontrak, usulan tambahan kerja lengkap dengan kutipan pasalnya akan muncul di sini dulu.",
     };
   }
   if (
@@ -99,43 +114,43 @@ function getEmptyCopy(
     statusFilter === "PENDING_APPROVAL"
   ) {
     return {
-      title: "Belum ada pengingat overdue menunggu persetujuan",
+      title: "Belum ada pengingat tagihan telat",
       description:
-        "Invoice yang melewati jatuh tempo akan disiapkan sebagai draf pengingat berjenjang (H+1, H+7, H+14) sebelum menunggu konfirmasi Anda.",
+        "Tagihan yang lewat jatuh tempo akan disiapkan sebagai pengingat bertahap (1, 7, dan 14 hari) lalu menunggu keputusanmu di sini.",
     };
   }
   if (statusFilter === "PENDING_APPROVAL") {
     return {
-      title: "Tidak ada persetujuan yang tertunda",
+      title: "Tidak ada yang perlu disetujui.",
       description:
-        "Seluruh usulan agen sudah diputuskan. Jalankan audit permintaan klien dari halaman proyek untuk membuat tinjauan HITL baru.",
+        "Semua usulan sudah kamu putuskan. Buka proyek untuk mengecek permintaan klien baru.",
     };
   }
   if (statusFilter === "APPROVED") {
     return {
-      title: "Belum ada persetujuan yang disetujui",
+      title: "Belum ada usulan yang disetujui",
       description:
-        "Usulan yang Anda setujui melalui tombol Approve & Execute akan tercatat beserta riwayat eksekusi F4 di tab ini.",
+        "Usulan yang kamu kirim lewat tombol Setujui dan kirim akan tercatat di sini.",
     };
   }
   if (statusFilter === "REVISED") {
     return {
-      title: "Belum ada usulan yang diminta revisi",
+      title: "Belum ada usulan yang diminta diperbaiki",
       description:
-        "Saat Anda menggunakan Minta Agen Revisi dengan umpan balik, versi lama akan diarsipkan sebagai Direvisi di sini.",
+        "Kalau kamu memilih Minta diperbaiki dengan catatan, versi lamanya tersimpan rapi di sini.",
     };
   }
   if (statusFilter === "REJECTED") {
     return {
-      title: "Belum ada usulan yang dibatalkan",
+      title: "Belum ada usulan yang dibuang",
       description:
-        "Usulan yang dibatalkan permanen (Dismiss) tidak mengeksekusi dokumen maupun email dan tercatat rapi di tab ini.",
+        "Usulan yang kamu buang tidak mengirim apa pun ke klien dan tercatat di sini.",
     };
   }
   return {
-    title: "Antrean persetujuan HITL masih kosong",
+    title: "Tidak ada yang perlu disetujui.",
     description:
-      "Usulan Change Order dan pengingat overdue yang dibuat agen akan muncul di sini dengan status PAUSED_FOR_HUMAN.",
+      "Usulan tambahan kerja dan pengingat tagihan telat akan berhenti di sini menunggu keputusanmu.",
   };
 }
 
@@ -279,7 +294,12 @@ export function ApprovalQueueClient({
       };
 
       if (!response.ok || !Array.isArray(data.approvals) || !data.counts) {
-        throw new Error(data.error ?? "Gagal menyegarkan antrean persetujuan.");
+        throw new Error(
+          humanizeApiError(
+            data.error,
+            "Belum bisa menyegarkan daftar persetujuan.",
+          ),
+        );
       }
 
       setRefreshedData({
@@ -288,12 +308,12 @@ export function ApprovalQueueClient({
         counts: data.counts,
       });
       router.refresh();
-      toast.success("Antrean persetujuan diperbarui.");
+      toast.success("Daftar persetujuan diperbarui.");
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? error.message
-          : "Gagal memuat ulang daftar persetujuan.",
+          ? humanizeApiError(error.message)
+          : "Belum bisa memuat ulang daftar persetujuan.",
       );
     } finally {
       setIsRefreshing(false);
@@ -318,9 +338,8 @@ export function ApprovalQueueClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Human-in-the-Loop"
-        title="Persetujuan HITL"
-        description="Tidak ada Change Order, tautan pembayaran, atau email yang dikirim tanpa persetujuan eksplisit Anda."
+        title={APPROVAL_COPY.pageTitle}
+        description={APPROVAL_COPY.pageDescription}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge
@@ -329,7 +348,7 @@ export function ApprovalQueueClient({
               className={cn(
                 "h-8 gap-1.5 rounded-full px-3 text-xs tabular-nums",
                 hasPending
-                  ? "border-warning/45 bg-warning/20 text-warning-foreground"
+                  ? "border-warning/65 bg-warning/35 text-warning-foreground"
                   : "border-border bg-card text-muted-foreground",
               )}
             >
@@ -472,7 +491,7 @@ export function ApprovalQueueClient({
                 ) : null}
                 <Button asChild size="sm" className="gap-1.5">
                   <Link href="/projects">
-                    Buka Proyek &amp; Kontrak
+                    Buka {NAV_LABELS.projects}
                     <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </Button>

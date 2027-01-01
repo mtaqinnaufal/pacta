@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { collectVersionLineage } from "@/components/approvals/approval-meta";
 import { HitlReviewPanel } from "@/components/approvals/hitl-review-panel";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { uuidSchema } from "@/lib/schemas/contract";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -17,9 +18,8 @@ import type {
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Tinjauan Persetujuan HITL",
-  description:
-    "Split review bukti pasal, simulasi dampak finansial, dan negosiasi nada bahasa sebelum eksekusi.",
+  title: PAGE_METADATA.approvalDetail.title,
+  description: PAGE_METADATA.approvalDetail.description,
 };
 
 const APPROVAL_COLUMNS =

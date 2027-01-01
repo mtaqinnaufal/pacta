@@ -33,6 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { WIZARD_COPY, humanizeApiError } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import {
   createProjectSchema,
@@ -45,7 +46,6 @@ const MIN_TEXT_LENGTH = 50;
 
 type InputMode = "pdf" | "text";
 type WizardStep = "input" | "verify";
-type ParseStage = 0 | 1 | 2 | 3;
 
 interface ParseApiResponse {
   contract_id?: string;
@@ -140,7 +140,6 @@ export function NewProjectWizard({
   defaultHourlyRateIdr: number | null;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const stageTimersRef = useRef<number[]>([]);
 
   const [step, setStep] = useState<WizardStep>("input");
   const [inputMode, setInputMode] = useState<InputMode>("pdf");
@@ -163,34 +162,23 @@ export function NewProjectWizard({
   const [isDragging, setIsDragging] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
 
-  // Status Analisis
+  // Status Analisis (tak tentu dengan kalimat bergantian, tanpa centang palsu)
   const [analyzing, setAnalyzing] = useState(false);
-  const [parseStage, setParseStage] = useState<ParseStage>(0);
+  const [analyzingMsgIdx, setAnalyzingMsgIdx] = useState(0);
   const [errorState, setErrorState] = useState<WizardErrorState | null>(null);
   const [parseResult, setParseResult] = useState<ParseSuccessData | null>(null);
 
-  function clearStageTimers() {
-    for (const timerId of stageTimersRef.current) {
-      window.clearTimeout(timerId);
-    }
-    stageTimersRef.current = [];
-  }
-
   useEffect(() => {
+    if (!analyzing) return;
+    const intervalId = window.setInterval(() => {
+      setAnalyzingMsgIdx(
+        (prev) => (prev + 1) % WIZARD_COPY.analyzingMessages.length,
+      );
+    }, 2600);
     return () => {
-      for (const timerId of stageTimersRef.current) {
-        window.clearTimeout(timerId);
-      }
+      window.clearInterval(intervalId);
     };
-  }, []);
-
-  function startStageProgress() {
-    clearStageTimers();
-    setParseStage(1);
-    const t2 = window.setTimeout(() => setParseStage(2), 650);
-    const t3 = window.setTimeout(() => setParseStage(3), 1600);
-    stageTimersRef.current = [t2, t3];
-  }
+  }, [analyzing]);
 
   function handleFileSelection(file: File | null) {
     setErrorState(null);
@@ -231,9 +219,9 @@ export function NewProjectWizard({
       }
       const text = await response.text();
       setRawTextInput(text);
-      toast.success("Contoh kontrak SOW sintetis berhasil dimuat.");
+      toast.success("Contoh kontrak berhasil dimuat.");
     } catch {
-      toast.error("Gagal memuat contoh kontrak sintetis. Coba lagi.");
+      toast.error("Belum bisa memuat contoh kontrak. Coba sekali lagi.");
     } finally {
       setLoadingSample(false);
     }
@@ -313,8 +301,8 @@ export function NewProjectWizard({
       }
     }
 
+    setAnalyzingMsgIdx(0);
     setAnalyzing(true);
-    startStageProgress();
 
     try {
       let activeProjectId = createdProjectId;
@@ -387,9 +375,10 @@ export function NewProjectWizard({
 
       if (!parseResponse.ok) {
         const code = data?.code;
-        const message =
-          data?.error ??
-          "Gagal menganalisis kontrak. Data proyek Anda tetap tersimpan.";
+        const message = humanizeApiError(
+          data?.error,
+          "Belum bisa membaca kontrak. Data proyekmu tetap tersimpan.",
+        );
 
         setErrorState({
           code,
@@ -432,20 +421,19 @@ export function NewProjectWizard({
           data.parsed.revision_limit === null,
       });
       setStep("verify");
-      toast.success("Kontrak berhasil diekstrak. Silakan tinjau sebelum mengunci.");
+      toast.success("Kontrak selesai dibaca. Periksa dulu sebelum dikunci.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
       setErrorState({
         message:
           error instanceof Error
-            ? error.message
-            : "Terjadi kesalahan jaringan. Data proyek Anda tetap aman.",
+            ? humanizeApiError(error.message)
+            : "Ada gangguan jaringan. Data proyekmu tetap aman.",
         retryable: true,
       });
     } finally {
-      clearStageTimers();
       setAnalyzing(false);
-      setParseStage(0);
+      setAnalyzingMsgIdx(0);
     }
   }
 
@@ -457,15 +445,6 @@ export function NewProjectWizard({
   const baseValueNumber = /^\d+$/.test(baseValue.trim())
     ? Number(baseValue.trim())
     : null;
-
-  const progressSteps = [
-    {
-      id: 1,
-      label: inputMode === "pdf" ? "1. Mengunggah PDF" : "1. Menyiapkan Dokumen",
-    },
-    { id: 2, label: "2. Membaca Teks" },
-    { id: 3, label: "3. Mengekstrak Pasal" },
-  ] as const;
 
   if (step === "verify" && parseResult && createdProjectId) {
     return (
@@ -516,8 +495,8 @@ export function NewProjectWizard({
               ) : null}
             </div>
             <CardDescription>
-              Lengkapi identitas proyek dan klien sebelum menganalisis dokumen
-              kontrak atau SOW.
+              Lengkapi identitas proyek dan klien sebelum mengunggah atau
+              menempel isi kontrak.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -612,12 +591,12 @@ export function NewProjectWizard({
             <div className="flex items-center gap-2">
               <FileText className="size-4 text-primary" aria-hidden="true" />
               <CardTitle className="font-heading text-base font-semibold">
-                Dokumen Kontrak / SOW
+                Dokumen kontrak
               </CardTitle>
             </div>
             <CardDescription>
-              Unggah berkas PDF berbasis teks (maks. 5 MB) atau tempel isi
-              kontrak secara langsung.
+              Unggah berkas PDF berbasis teks (maks. 5&nbsp;MB) atau tempel isi
+              kontrak langsung.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -737,9 +716,7 @@ export function NewProjectWizard({
 
               <TabsContent value="text" className="space-y-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <Label htmlFor="raw-contract-text">
-                    Isi teks kontrak / Statement of Work
-                  </Label>
+                  <Label htmlFor="raw-contract-text">Isi teks kontrak</Label>
                   <Button
                     type="button"
                     variant="outline"
@@ -756,13 +733,13 @@ export function NewProjectWizard({
                     ) : (
                       <Sparkles className="size-3.5" aria-hidden="true" />
                     )}
-                    Muat Contoh Kontrak Sintetis
+                    Muat contoh kontrak
                   </Button>
                 </div>
                 <Textarea
                   id="raw-contract-text"
                   rows={12}
-                  placeholder="Tempel isi perjanjian kerja sama, daftar deliverable, eksklusi, ketentuan revisi, dan termin pembayaran di sini…"
+                  placeholder="Tempel isi kontrak, daftar hasil kerja, yang tidak termasuk, aturan revisi, dan jadwal pembayaran di sini…"
                   value={rawTextInput}
                   onChange={(e) => setRawTextInput(e.target.value)}
                   disabled={analyzing}
@@ -867,53 +844,25 @@ export function NewProjectWizard({
               </div>
             ) : null}
 
-            {/* Indikator Progres Bertahap 3 Langkah */}
+            {/* Indikator tak tentu saat membaca kontrak (tanpa centang palsu) */}
             {analyzing ? (
               <div
+                role="status"
                 aria-live="polite"
-                className="rounded-xl border border-primary/25 bg-primary/5 p-4"
+                className="flex items-center gap-3 rounded-[14px] border border-primary/25 bg-accent/60 px-4 py-3.5"
               >
-                <p className="mb-3 flex items-center gap-2 text-xs font-semibold text-primary">
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  Menganalisis dokumen kontrak…
-                </p>
-                <ol className="grid gap-2.5 sm:grid-cols-3">
-                  {progressSteps.map((item) => {
-                    const isDone = parseStage > item.id;
-                    const isActive = parseStage === item.id;
-                    return (
-                      <li
-                        key={item.id}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
-                          isDone
-                            ? "border-success/35 bg-success/10 text-success"
-                            : isActive
-                              ? "border-primary/40 bg-background text-foreground shadow-xs"
-                              : "border-border/70 bg-background/60 text-muted-foreground",
-                        )}
-                      >
-                        {isDone ? (
-                          <CheckCircle2
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        ) : isActive ? (
-                          <Loader2
-                            className="size-3.5 shrink-0 animate-spin text-primary"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <span
-                            className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="truncate">{item.label}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
+                <Loader2
+                  className="size-4 shrink-0 animate-spin text-primary"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground">
+                    {WIZARD_COPY.analyzingMessages[analyzingMsgIdx]}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Tunggu sebentar sampai seluruh pasal selesai dibaca.
+                  </p>
+                </div>
               </div>
             ) : null}
           </CardContent>
@@ -957,8 +906,8 @@ export function NewProjectWizard({
 
 function WizardStepIndicator({ current }: { current: WizardStep }) {
   const steps: { id: WizardStep; num: number; label: string }[] = [
-    { id: "input", num: 1, label: "Info Proyek & Input Kontrak" },
-    { id: "verify", num: 2, label: "Verifikasi & Kunci Baseline" },
+    { id: "input", num: 1, label: "Info proyek & kontrak" },
+    { id: "verify", num: 2, label: "Periksa hasil & kunci kontrak" },
   ];
 
   return (

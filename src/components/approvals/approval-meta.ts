@@ -1,3 +1,10 @@
+import {
+  APPROVAL_ACTION_LABELS,
+  APPROVAL_STATUS_LABELS,
+  EXECUTION_STEP_COPY,
+  RISK_LEVEL_LABELS,
+  TONE_LABELS,
+} from "@/lib/copy/labels";
 import { formatDateTimeWIB, formatDateWIB } from "@/lib/format";
 import { asJsonRecord, type DiscountType } from "@/lib/schemas/approval";
 import type {
@@ -39,20 +46,20 @@ export const RISK_LEVEL_META: Record<
   { label: string; description: string; className: string }
 > = {
   HIGH: {
-    label: "Risiko Tinggi",
-    description: "Penerbitan tagihan baru atau eskalasi tegas",
+    label: RISK_LEVEL_LABELS.HIGH.label,
+    description: RISK_LEVEL_LABELS.HIGH.description,
     className:
-      "border-destructive/40 bg-destructive/10 text-destructive",
+      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
   },
   MEDIUM: {
-    label: "Risiko Sedang",
-    description: "Pengingat ramah atau perubahan sedang",
+    label: RISK_LEVEL_LABELS.MEDIUM.label,
+    description: RISK_LEVEL_LABELS.MEDIUM.description,
     className:
-      "border-warning/45 bg-warning/20 text-warning-foreground",
+      "border-warning/65 bg-warning/35 text-warning-foreground",
   },
   LOW: {
-    label: "Risiko Rendah",
-    description: "Dampak finansial minimal",
+    label: RISK_LEVEL_LABELS.LOW.label,
+    description: RISK_LEVEL_LABELS.LOW.description,
     className:
       "border-border bg-muted text-muted-foreground",
   },
@@ -63,26 +70,26 @@ export const APPROVAL_STATUS_META: Record<
   { label: string; shortLabel: string; className: string }
 > = {
   PENDING_APPROVAL: {
-    label: "Menunggu Persetujuan",
-    shortLabel: "Menunggu",
+    label: APPROVAL_STATUS_LABELS.PENDING_APPROVAL.label,
+    shortLabel: APPROVAL_STATUS_LABELS.PENDING_APPROVAL.shortLabel,
     className:
-      "border-warning/45 bg-warning/20 text-warning-foreground",
+      "border-warning/65 bg-warning/35 text-warning-foreground",
   },
   APPROVED: {
-    label: "Disetujui",
-    shortLabel: "Disetujui",
+    label: APPROVAL_STATUS_LABELS.APPROVED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.APPROVED.shortLabel,
     className:
       "border-success/35 bg-success/10 text-success",
   },
   REVISED: {
-    label: "Direvisi",
-    shortLabel: "Direvisi",
+    label: APPROVAL_STATUS_LABELS.REVISED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.REVISED.shortLabel,
     className:
       "border-primary/35 bg-primary/10 text-primary",
   },
   REJECTED: {
-    label: "Dibatalkan",
-    shortLabel: "Dibatalkan",
+    label: APPROVAL_STATUS_LABELS.REJECTED.label,
+    shortLabel: APPROVAL_STATUS_LABELS.REJECTED.shortLabel,
     className:
       "border-border bg-muted text-muted-foreground",
   },
@@ -93,16 +100,16 @@ export const ACTION_TYPE_META: Record<
   { label: string; shortLabel: string; className: string }
 > = {
   CHANGE_ORDER: {
-    label: "Change Order",
-    shortLabel: "Change Order",
+    label: APPROVAL_ACTION_LABELS.CHANGE_ORDER.label,
+    shortLabel: APPROVAL_ACTION_LABELS.CHANGE_ORDER.shortLabel,
     className:
-      "border-primary/30 bg-primary/8 text-primary",
+      "border-primary/30 bg-accent text-accent-foreground",
   },
   OVERDUE_REMINDER: {
-    label: "Pengingat Overdue",
-    shortLabel: "Overdue",
+    label: APPROVAL_ACTION_LABELS.OVERDUE_REMINDER.label,
+    shortLabel: APPROVAL_ACTION_LABELS.OVERDUE_REMINDER.shortLabel,
     className:
-      "border-accent-foreground/20 bg-accent text-accent-foreground",
+      "border-warning/65 bg-warning/35 text-warning-foreground",
   },
 };
 
@@ -113,52 +120,31 @@ export const TONE_META: ReadonlyArray<{
 }> = [
   {
     key: "warm",
-    label: "Hangat",
-    tagline: "Kooperatif & menjaga relasi klien langganan",
+    label: TONE_LABELS.warm.label,
+    tagline: TONE_LABELS.warm.tagline,
   },
   {
     key: "professional",
-    label: "Profesional",
-    tagline: "Netral, terstruktur, & merujuk pasal objektif",
+    label: TONE_LABELS.professional.label,
+    tagline: TONE_LABELS.professional.tagline,
   },
   {
     key: "firm",
-    label: "Tegas",
-    tagline: "Menjaga batasan ruang lingkup & jadwal bayar",
+    label: TONE_LABELS.firm.label,
+    tagline: TONE_LABELS.firm.tagline,
   },
 ];
 
 export const TONE_LABEL_MAP: Record<ToneKey, string> = {
-  warm: "Hangat",
-  professional: "Profesional",
-  firm: "Tegas",
+  warm: TONE_LABELS.warm.label,
+  professional: TONE_LABELS.professional.label,
+  firm: TONE_LABELS.firm.label,
 };
 
 export const EXECUTION_STEP_LABELS: Record<
   ExecutionStepKey,
   { label: string; description: string }
-> = {
-  db_commit: {
-    label: "Simpan Change Order & Invoice",
-    description: "Menyimpan dokumen resmi ke database proyek",
-  },
-  pdf_change_order: {
-    label: "Buat PDF Change Order",
-    description: "Menyusun addendum resmi lengkap dengan kutipan pasal",
-  },
-  pdf_invoice: {
-    label: "Buat PDF Invoice",
-    description: "Menyiapkan tagihan PDF dengan rincian biaya",
-  },
-  midtrans_link: {
-    label: "Tautan Pembayaran Midtrans",
-    description: "Membuat payment link Midtrans Sandbox",
-  },
-  resend_email: {
-    label: "Kirim Email ke Klien",
-    description: "Mengirim draf final disetujui melalui Resend",
-  },
-};
+> = EXECUTION_STEP_COPY;
 
 const CHANGE_ORDER_STEP_ORDER: readonly ExecutionStepKey[] = [
   "db_commit",
@@ -429,7 +415,7 @@ export function extractApprovalPreviewText(approval: ApprovalRequest): {
     approval.human_feedback.trim().length > 0
   ) {
     return {
-      label: "Feedback revisi",
+      label: "Catatan perbaikan",
       text: approval.human_feedback.trim(),
     };
   }
@@ -450,7 +436,7 @@ export function extractApprovalPreviewText(approval: ApprovalRequest): {
     proposed.revision_notes.trim().length > 0
   ) {
     return {
-      label: `Catatan revisi v${approval.version}`,
+      label: `Catatan versi ${approval.version}`,
       text: proposed.revision_notes.trim(),
     };
   }
@@ -479,7 +465,7 @@ export function extractApprovalPreviewText(approval: ApprovalRequest): {
   if (lineItems.length > 0) {
     return {
       label: "Rincian",
-      text: `${lineItems.length} item Change Order siap ditinjau.`,
+      text: `${lineItems.length} item tambahan kerja siap kamu tinjau.`,
     };
   }
 
@@ -487,8 +473,8 @@ export function extractApprovalPreviewText(approval: ApprovalRequest): {
     label: "Ringkasan",
     text:
       approval.action_type === "OVERDUE_REMINDER"
-        ? "Pengingat pembayaran jatuh tempo siap dikirim setelah persetujuan Anda."
-        : "Usulan Change Order menunggu tinjauan parameter dan nada bahasa.",
+        ? "Pengingat tagihan telat bayar siap dikirim setelah kamu setujui."
+        : "Usulan tambahan kerja menunggu pemeriksaan angka dan gaya bahasa.",
   };
 }
 

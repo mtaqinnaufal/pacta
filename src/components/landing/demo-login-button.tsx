@@ -6,6 +6,7 @@ import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DEMO_LABELS, humanizeApiError } from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 
 type DemoLoginButtonProps = {
@@ -20,8 +21,8 @@ type DemoLoginButtonProps = {
 };
 
 export function DemoLoginButton({
-  label = "Coba Akun Demo Instan",
-  loadingLabel = "Menyiapkan akun demo…",
+  label = DEMO_LABELS.loginCta,
+  loadingLabel = DEMO_LABELS.loginLoading,
   size = "lg",
   variant = "default",
   showSparkle = true,
@@ -50,19 +51,17 @@ export function DemoLoginButton({
         | null;
 
       if (!response.ok) {
-        throw new Error(
-          data?.error ?? "Gagal masuk dengan akun demo. Silakan coba lagi.",
-        );
+        throw new Error(humanizeApiError(data?.error, DEMO_LABELS.loginError));
       }
 
-      toast.success("Berhasil masuk sebagai Akun Demo.");
+      toast.success(DEMO_LABELS.loginSuccess);
       router.replace(data?.redirectTo ?? "/dashboard");
       router.refresh();
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : "Tidak dapat terhubung ke server. Silakan coba lagi.";
+          ? humanizeApiError(error.message, DEMO_LABELS.loginError)
+          : "Belum bisa terhubung ke server. Coba sekali lagi.";
       setErrorMessage(message);
       toast.error(message);
       setLoading(false);
@@ -99,7 +98,7 @@ export function DemoLoginButton({
       {showInlineError && errorMessage ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="rounded-[14px] border border-destructive/30 bg-[var(--luar-lembut)] px-3 py-2 text-xs text-destructive"
         >
           {errorMessage}
         </p>

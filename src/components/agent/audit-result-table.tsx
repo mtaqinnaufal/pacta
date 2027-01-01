@@ -36,6 +36,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  AUDIT_COPY,
+  CLIENT_REQUEST_STATUS_LABELS,
+  SCOPE_CLASSIFICATION_LABELS,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { formatDateWIB, formatRupiah } from "@/lib/format";
 import {
   isBillableClassification,
@@ -63,32 +69,27 @@ export interface AuditResultTableProps {
 
 const CLASSIFICATION_META: Record<
   AuditClassification,
-  { label: string; shortLabel: string; className: string }
+  { label: string; className: string }
 > = {
   IN_SCOPE: {
-    label: "IN_SCOPE",
-    shortLabel: "Dalam Lingkup",
+    label: SCOPE_CLASSIFICATION_LABELS.IN_SCOPE.label,
     className: "border-success/35 bg-success/10 text-success",
   },
   REVISION_WITHIN_QUOTA: {
-    label: "REVISION_WITHIN_QUOTA",
-    shortLabel: "Revisi (Dalam Kuota)",
+    label: SCOPE_CLASSIFICATION_LABELS.REVISION_WITHIN_QUOTA.label,
     className: "border-primary/35 bg-primary/10 text-primary",
   },
   OUT_OF_SCOPE_NEW_FEATURE: {
-    label: "OUT_OF_SCOPE_NEW_FEATURE",
-    shortLabel: "Fitur Baru (Out-of-Scope)",
-    className: "border-destructive/40 bg-destructive/10 text-destructive",
+    label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_NEW_FEATURE.label,
+    className: "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
   },
   OUT_OF_SCOPE_EXCEEDED_REVISION: {
-    label: "OUT_OF_SCOPE_EXCEEDED_REVISION",
-    shortLabel: "Revisi Lewat Kuota",
-    className: "border-destructive/40 bg-destructive/10 text-destructive",
+    label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_EXCEEDED_REVISION.label,
+    className: "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
   },
   NEEDS_HUMAN_CLARIFICATION: {
-    label: "NEEDS_HUMAN_CLARIFICATION",
-    shortLabel: "Perlu Klarifikasi Manusia",
-    className: "border-warning/45 bg-warning/20 text-warning-foreground",
+    label: SCOPE_CLASSIFICATION_LABELS.NEEDS_HUMAN_CLARIFICATION.label,
+    className: "border-warning/65 bg-warning/40 text-warning-foreground",
   },
 };
 
@@ -136,7 +137,7 @@ function GroundingBadge({ item }: { item: AuditItem }) {
         className="border-success/35 bg-success/10 text-[11px] text-success"
       >
         <ShieldCheck className="size-3" aria-hidden="true" />
-        Terverifikasi
+        {AUDIT_COPY.verifiedClause}
       </Badge>
     );
   }
@@ -145,14 +146,14 @@ function GroundingBadge({ item }: { item: AuditItem }) {
     <div className="space-y-1">
       <Badge
         variant="outline"
-        className="h-auto whitespace-normal border-warning/45 bg-warning/20 py-0.5 text-left text-[11px] leading-snug text-warning-foreground"
+        className="h-auto whitespace-normal border-warning/65 bg-warning/35 py-0.5 text-left text-[11px] leading-snug text-warning-foreground"
       >
         <ShieldX className="size-3 shrink-0" aria-hidden="true" />
-        Klausul Tidak Terverifikasi — Wajib Tinjau Manusia
+        {AUDIT_COPY.unverifiedClause}
       </Badge>
       {item.grounding_warning ? (
         <p className="text-[11px] leading-snug text-warning-foreground/90">
-          {item.grounding_warning}
+          {humanizeApiError(item.grounding_warning, item.grounding_warning)}
         </p>
       ) : null}
     </div>
@@ -166,20 +167,15 @@ function ClassificationBadge({
 }) {
   const meta = CLASSIFICATION_META[classification];
   return (
-    <div className="flex flex-col gap-0.5">
-      <Badge
-        variant="outline"
-        className={cn(
-          "h-auto w-fit max-w-full whitespace-normal break-words font-mono text-[10px] leading-tight md:whitespace-nowrap",
-          meta.className,
-        )}
-      >
-        {meta.label}
-      </Badge>
-      <span className="text-[11px] text-muted-foreground">
-        {meta.shortLabel}
-      </span>
-    </div>
+    <Badge
+      variant="outline"
+      className={cn(
+        "h-auto w-fit max-w-full whitespace-normal break-words py-0.5 text-xs font-medium leading-tight",
+        meta.className,
+      )}
+    >
+      {meta.label}
+    </Badge>
   );
 }
 
@@ -245,8 +241,10 @@ export function AuditResultTable({
 
       if (response.status === 409) {
         toast.warning(
-          payload.error ??
-            "Status audit sudah berubah sebelumnya. Memuat ulang riwayat terbaru.",
+          humanizeApiError(
+            payload.error,
+            "Status pengecekan sudah berubah sebelumnya. Memuat ulang riwayat.",
+          ),
         );
         await onConfirmed?.();
         router.refresh();
@@ -255,7 +253,10 @@ export function AuditResultTable({
 
       if (!response.ok) {
         toast.error(
-          payload.error ?? "Gagal mengonfirmasi hasil audit dalam ruang lingkup.",
+          humanizeApiError(
+            payload.error,
+            "Belum bisa mencatat permintaan ini. Coba sekali lagi.",
+          ),
         );
         return;
       }
@@ -264,8 +265,8 @@ export function AuditResultTable({
       const added = payload.revisions_added ?? 0;
       toast.success(
         added > 0
-          ? `Audit dikonfirmasi! Kuota revisi terpakai bertambah +${added}.`
-          : "Audit in-scope berhasil dikonfirmasi tanpa pengurangan kuota revisi.",
+          ? `Tercatat sudah termasuk. Jatah revisi terpakai bertambah +${added}.`
+          : "Tercatat sudah termasuk tanpa mengurangi jatah revisi.",
       );
       await onConfirmed?.();
       router.refresh();
@@ -291,7 +292,7 @@ export function AuditResultTable({
       {showErrorState ? (
         <div
           role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-[18px] border border-destructive/35 bg-[var(--luar-lembut)] p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle
@@ -300,11 +301,13 @@ export function AuditResultTable({
             />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-semibold text-destructive">
-                Eksekusi Agen Audit Gagal
+                Capi tersandung saat memeriksa
               </p>
               <p className="break-words text-xs leading-relaxed text-destructive/90">
-                {errorMessage ??
-                  "Terjadi kesalahan tak terduga saat memproses permintaan audit. Anda dapat menjalankan ulang audit."}
+                {humanizeApiError(
+                  errorMessage,
+                  "Ada kendala saat memproses permintaan ini. Coba sekali lagi ya.",
+                )}
               </p>
             </div>
           </div>
@@ -314,52 +317,50 @@ export function AuditResultTable({
               variant="outline"
               size="sm"
               onClick={onRetry}
-              className="h-8 shrink-0 border-destructive/40 bg-background text-xs text-destructive hover:bg-destructive/10"
+              className="h-8 shrink-0 border-destructive/40 bg-card text-xs text-destructive hover:bg-destructive/10"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
-              Jalankan Ulang Audit
+              Coba cek lagi
             </Button>
           ) : null}
         </div>
       ) : null}
 
-      {/* Kartu Aksi HITL ketika PAUSED_FOR_HUMAN */}
+      {/* Kartu Aksi saat menunggu persetujuan */}
       {showHitlBanner ? (
         <div
           role="status"
           data-slot="hitl-pause-card"
-          className="flex flex-col gap-4 rounded-xl border-2 border-warning/60 bg-warning/15 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          className="flex flex-col gap-4 rounded-[18px] border-2 border-warning/75 bg-warning/25 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
         >
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/30 text-warning-foreground">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-warning/75 text-warning-foreground">
               <PauseCircle className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-semibold text-warning-foreground sm:text-base">
-                Agen Berhenti di Gerbang Persetujuan Manusia (HITL)
+                {AUDIT_COPY.hitlGateTitle}
               </p>
               <p className="text-xs leading-relaxed text-warning-foreground/90">
-                Tidak ada Change Order, Invoice, tautan pembayaran, atau email yang
-                dikirim otomatis. Tinjau bukti kutipan pasal, sesuaikan biaya/diskon,
-                dan pilih nada balasan sebelum eksekusi.
+                {AUDIT_COPY.hitlGateDescription}
               </p>
             </div>
           </div>
           <Button asChild size="sm" className="h-9 shrink-0 px-4 text-xs sm:text-sm">
             <Link href={`/approvals/${approvalRequestId}`}>
-              Tinjau di HITL Approval Center
+              {AUDIT_COPY.hitlGateButton}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>
         </div>
       ) : null}
 
-      {/* Kartu Konfirmasi In-Scope 1-Klik / Terkonfirmasi */}
+      {/* Kartu Konfirmasi Sudah Termasuk */}
       {showConfirmInScopeButton ? (
         <div
           role="status"
           data-slot="confirm-in-scope-card"
-          className="flex flex-col gap-3 rounded-xl border border-success/40 bg-success/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-[18px] border border-success/40 bg-success/10 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <ShieldAlert
@@ -368,12 +369,12 @@ export function AuditResultTable({
             />
             <div className="min-w-0 space-y-0.5">
               <p className="text-sm font-semibold text-foreground">
-                Seluruh Permintaan Berada di Dalam Lingkup / Kuota Revisi
+                {AUDIT_COPY.confirmInScopeTitle}
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {revisionsWithinQuotaCount > 0
-                  ? `Konfirmasi untuk menyelesaikan audit dan menambahkan +${revisionsWithinQuotaCount} pemakaian kuota revisi proyek.`
-                  : "Konfirmasi untuk menutup audit tanpa biaya tambahan dan tanpa pengurangan kuota revisi."}
+                  ? `Catat permintaan ini dan tambahkan +${revisionsWithinQuotaCount} pemakaian jatah revisi.`
+                  : "Catat sebagai sudah termasuk tanpa biaya tambahan dan tanpa mengurangi jatah revisi."}
               </p>
             </div>
           </div>
@@ -390,32 +391,32 @@ export function AuditResultTable({
               <CheckCircle2 className="size-4" aria-hidden="true" />
             )}
             {isConfirming
-              ? "Mengonfirmasi..."
-              : "Konfirmasi & Perbarui Kuota Revisi"}
+              ? AUDIT_COPY.confirmInScopeSaving
+              : AUDIT_COPY.confirmInScopeButton}
           </Button>
         </div>
       ) : null}
 
       {allSafeInScope && isAlreadyConfirmed ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-success/35 bg-success/10 px-4 py-3 text-xs text-success">
+        <div className="flex flex-wrap items-center gap-2 rounded-[14px] border border-success/35 bg-success/10 px-4 py-3 text-xs text-success">
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           <span className="font-semibold">
-            Terkonfirmasi (IN_SCOPE_CONFIRMED)
+            {AUDIT_COPY.confirmedInScopeLabel}
           </span>
           <span className="text-foreground/80">
-            — Audit telah selesai dan kuota revisi proyek sudah disinkronkan.
+            — Pengecekan selesai dan jatah revisi sudah diperbarui.
           </span>
         </div>
       ) : null}
 
-      {/* Ringkasan & Tabel Hasil Audit */}
+      {/* Ringkasan & Hasil Pengecekan */}
       {(summary || hasItems) ? (
         <Card className="min-w-0 max-w-full overflow-hidden border border-border/80 ring-0">
           <CardHeader className="space-y-3 border-b border-border/60 pb-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
                 <CardTitle className="font-heading text-base font-semibold">
-                  Hasil Audit &amp; Bukti Klausul ({items.length} Butir)
+                  Hasil pengecekan ({items.length} permintaan)
                 </CardTitle>
                 {summary ? (
                   <CardDescription className="text-xs leading-relaxed text-foreground/85">
@@ -426,23 +427,23 @@ export function AuditResultTable({
               {clientRequestStatus ? (
                 <Badge
                   variant="outline"
-                  className="shrink-0 font-mono text-[10px] text-muted-foreground"
+                  className="shrink-0 text-[11px] text-muted-foreground"
                 >
-                  {clientRequestStatus}
+                  {CLIENT_REQUEST_STATUS_LABELS[clientRequestStatus]}
                 </Badge>
               ) : null}
             </div>
 
-            {/* Ringkasan Quote Deterministik */}
+            {/* Ringkasan Hitungan Biaya */}
             {hasQuoteBillable && quote ? (
               <div
                 data-slot="deterministic-quote-summary"
-                className="grid gap-2.5 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:grid-cols-2 lg:grid-cols-4"
+                className="grid gap-2.5 rounded-[14px] border border-primary/25 bg-accent/45 p-3 sm:grid-cols-2 lg:grid-cols-4"
               >
                 <div className="space-y-0.5">
                   <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Clock className="size-3" aria-hidden="true" />
-                    Total Estimasi Jam
+                    Perkiraan jam kerja
                   </p>
                   <p className="font-heading text-base font-semibold tabular-nums text-foreground">
                     {quote.total_hours} jam
@@ -455,22 +456,22 @@ export function AuditResultTable({
                 <div className="space-y-0.5">
                   <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Wallet className="size-3" aria-hidden="true" />
-                    Total Biaya Deterministik
+                    Total biaya tambahan
                   </p>
                   <p className="font-heading text-base font-semibold tabular-nums text-primary">
                     {formatRupiah(quote.total_amount_idr)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
                     {quote.hourly_rate_source === "CONTRACT_OVERTIME_RATE"
-                      ? "Tarif lembur kontrak"
-                      : "Default rate card profil"}
+                      ? AUDIT_COPY.quoteSourceNote
+                      : AUDIT_COPY.quoteProfileNote}
                   </p>
                 </div>
 
                 <div className="space-y-0.5">
                   <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Calendar className="size-3" aria-hidden="true" />
-                    Tambahan Hari Kerja
+                    Tambahan hari kerja
                   </p>
                   <p className="font-heading text-base font-semibold tabular-nums text-foreground">
                     +{quote.added_workdays} hari kerja
@@ -483,13 +484,13 @@ export function AuditResultTable({
                 <div className="space-y-0.5">
                   <p className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                     <Calendar className="size-3" aria-hidden="true" />
-                    Estimasi Tenggat Baru
+                    Tenggat baru
                   </p>
                   <p className="font-heading text-base font-semibold text-foreground">
                     {safeFormatDeadline(quote.new_deadline_date)}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Zona waktu WIB
+                    Waktu WIB
                   </p>
                 </div>
               </div>
@@ -498,8 +499,8 @@ export function AuditResultTable({
 
           <CardContent className="min-w-0 max-w-full pt-4">
             {items.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground">
-                Belum ada item hasil audit untuk ditampilkan.
+              <p className="rounded-[14px] border border-dashed border-border bg-muted/25 px-4 py-6 text-center text-xs text-muted-foreground">
+                Belum ada hasil pengecekan untuk ditampilkan.
               </p>
             ) : (
               <>
@@ -509,19 +510,19 @@ export function AuditResultTable({
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-[22%] min-w-[190px]">
-                          Butir Permintaan
+                          Permintaan
                         </TableHead>
-                        <TableHead className="w-[22%] min-w-[215px]">
-                          Klasifikasi
+                        <TableHead className="w-[22%] min-w-[200px]">
+                          Status
                         </TableHead>
                         <TableHead className="w-[32%] min-w-[240px]">
-                          Bukti Pasal &amp; Grounding
+                          Kutipan pasal
                         </TableHead>
                         <TableHead className="w-[10%] text-right">
                           Keyakinan
                         </TableHead>
                         <TableHead className="w-[14%] min-w-[120px] text-right">
-                          Estimasi &amp; Biaya
+                          Perkiraan biaya
                         </TableHead>
                       </TableRow>
                     </TableHeader>

@@ -30,6 +30,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { formatDateWIB, formatRupiah } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
@@ -38,9 +39,8 @@ import type { ContractDocumentStatus, Project } from "@/types/database";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Proyek & Kontrak",
-  description:
-    "Daftar proyek aktif, status baseline kontrak, dan sisa kuota revisi.",
+  title: PAGE_METADATA.projects.title,
+  description: PAGE_METADATA.projects.description,
 };
 
 interface ContractSummaryRow {
@@ -56,9 +56,9 @@ interface ContractSummaryRow {
 }
 
 const EMPTY_STATE_POINTS = [
-  "Status baseline kontrak (Draft atau Active Baseline)",
-  "Sisa kuota revisi dari kontrak yang terkunci",
-  "Riwayat Change Order, Invoice, dan tautan Client Portal",
+  "Status kontrak (Draf atau Kontrak terkunci)",
+  "Sisa jatah revisi sesuai isi kontrak",
+  "Riwayat tambahan kerja, tagihan, dan halaman untuk klien",
 ];
 
 function safeFormatDate(date: string | null): string {
@@ -122,14 +122,13 @@ export default async function ProjectsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Contract Vault"
-        title="Proyek & Kontrak"
-        description="Simpan kontrak sebagai aturan aktif: deliverable, eksklusi, kuota revisi, dan termin pembayaran."
+        title="Proyek"
+        description="Simpan kontraknya sekali sebagai patokan: hasil kerja, yang tidak termasuk, jatah revisi, dan jadwal bayar."
         actions={
-          <Button asChild size="lg" className="h-9 px-3.5">
+          <Button asChild size="lg" className="h-10 px-4">
             <Link href="/projects/new">
               <Plus className="size-4" aria-hidden="true" />
-              Proyek Baru
+              Proyek baru
             </Link>
           </Button>
         }
@@ -161,9 +160,9 @@ export default async function ProjectsPage() {
                   Belum ada proyek
                 </p>
                 <p className="mx-auto max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Buat proyek pertama Anda dengan mengunggah kontrak PDF (maks.
-                  5 MB) atau menempel teks SOW. Ekstraksi pasal akan ditinjau dan
-                  dikunci oleh Anda sebelum menjadi baseline.
+                  Buat proyek pertamamu dengan mengunggah PDF kontrak (maks. 5&nbsp;MB)
+                  atau menempel teksnya. Kamu bisa memeriksa hasil bacaannya dulu
+                  sebelum mengunci kontrak.
                 </p>
               </div>
               <ul className="mx-auto grid max-w-md gap-2 text-left text-xs text-muted-foreground">
@@ -207,9 +206,9 @@ export default async function ProjectsPage() {
                     {hasPendingAddendum ? (
                       <Badge
                         variant="outline"
-                        className="border-warning/40 bg-warning/20 text-[11px] text-warning-foreground"
+                        className="border-warning/60 bg-warning/35 text-[11px] text-warning-foreground"
                       >
-                        +{formatRupiah(project.pending_addendum_value_idr)} pending
+                        +{formatRupiah(project.pending_addendum_value_idr)} menunggu
                       </Badge>
                     ) : null}
                   </div>
@@ -262,7 +261,7 @@ export default async function ProjectsPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-medium text-muted-foreground">
-                        Kuota Revisi
+                        Jatah revisi
                       </span>
                       <div className="flex items-center gap-1.5">
                         <span
@@ -304,8 +303,8 @@ export default async function ProjectsPage() {
                     ) : (
                       <p className="text-[11px] text-muted-foreground">
                         {contract
-                          ? "Batas revisi belum ditentukan pada kontrak."
-                          : "Unggah kontrak untuk melacak kuota revisi."}
+                          ? "Batas revisi belum ditulis di kontrak."
+                          : "Unggah kontrak untuk melacak jatah revisi."}
                       </p>
                     )}
                   </div>
@@ -333,7 +332,7 @@ export default async function ProjectsPage() {
                     className="h-8 w-full justify-between"
                   >
                     <Link href={`/projects/${project.id}`}>
-                      <span>Lihat Detail &amp; Kontrak</span>
+                      <span>Buka proyek</span>
                       <ArrowRight className="size-3.5" aria-hidden="true" />
                     </Link>
                   </Button>

@@ -14,6 +14,7 @@ import {
 } from "recharts";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { DASHBOARD_COPY } from "@/lib/copy/labels";
 import type { DashboardChartItem } from "@/lib/dashboard/data";
 import { formatRupiah } from "@/lib/format";
 
@@ -77,7 +78,7 @@ function CustomRevenueTooltip({
               style={{ backgroundColor: "var(--chart-1)" }}
               aria-hidden="true"
             />
-            Kontrak Awal
+            {DASHBOARD_COPY.chartBaseLabel}
           </span>
           <span className="font-medium tabular-nums text-foreground">
             {formatRupiah(baseValue)}
@@ -90,7 +91,7 @@ function CustomRevenueTooltip({
               style={{ backgroundColor: "var(--chart-2)" }}
               aria-hidden="true"
             />
-            Change Order
+            {DASHBOARD_COPY.chartAddendumLabel}
           </span>
           <span className="font-medium tabular-nums text-foreground">
             {formatRupiah(coValue)}
@@ -98,7 +99,7 @@ function CustomRevenueTooltip({
         </div>
         {pendingValue > 0 ? (
           <div className="flex items-center justify-between gap-4 border-t border-border/70 pt-1.5">
-            <span className="text-muted-foreground">Addendum Pending</span>
+            <span className="text-muted-foreground">Tambahan menunggu</span>
             <span className="font-medium tabular-nums text-warning-foreground">
               +{formatRupiah(pendingValue)}
             </span>
@@ -123,8 +124,8 @@ export function RevenueChart({ data }: { data: DashboardChartItem[] }) {
             Belum ada data untuk divisualisasikan
           </p>
           <p className="mx-auto max-w-sm text-xs leading-relaxed text-muted-foreground">
-            Grafik akan terisi otomatis setelah proyek, kontrak baseline, dan
-            Change Order mulai tercatat.
+            Grafik terisi otomatis setelah kamu punya proyek, kontrak terkunci,
+            dan tambahan kerja.
           </p>
         </div>
       </div>
@@ -172,14 +173,14 @@ export function RevenueChart({ data }: { data: DashboardChartItem[] }) {
             />
             <Bar
               dataKey="base_value_idr"
-              name="Nilai Kontrak Awal"
+              name={DASHBOARD_COPY.chartBaseLabel}
               fill="var(--chart-1)"
               radius={[6, 6, 0, 0]}
               maxBarSize={44}
             />
             <Bar
               dataKey="change_order_value_idr"
-              name="Change Order / Addendum"
+              name={DASHBOARD_COPY.chartAddendumLabel}
               fill="var(--chart-2)"
               radius={[6, 6, 0, 0]}
               maxBarSize={44}

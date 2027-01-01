@@ -53,8 +53,8 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
       data-approval-id={approval.id}
       data-status={approval.status}
       className={cn(
-        "border border-border/80 bg-card ring-0 transition-colors hover:border-primary/40",
-        isPending && "border-l-[3px] border-l-warning",
+        "border bg-card ring-0 transition-colors hover:border-primary/45",
+        isPending ? "border-warning/75" : "border-border/80",
       )}
     >
       <CardContent className="p-4 sm:p-5">
@@ -76,10 +76,7 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
                 className={cn("gap-1 text-[11px] font-semibold", riskMeta.className)}
               >
                 <RiskIcon className="size-3" aria-hidden="true" />
-                <span>{approval.risk_level}</span>
-                <span className="hidden sm:inline font-normal opacity-90">
-                  · {riskMeta.label}
-                </span>
+                <span>{riskMeta.label}</span>
               </Badge>
 
               <Badge
@@ -126,14 +123,14 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
           {/* Nominal IDR & CTA */}
           <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-border/60 pt-3 md:flex-col md:items-end md:border-t-0 md:pt-0">
             <div className="md:text-right">
-              <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="text-xs font-medium text-muted-foreground">
                 {approval.action_type === "CHANGE_ORDER"
                   ? isPending
-                    ? "Usulan Nilai"
-                    : "Nilai Final"
-                  : "Nominal Invoice"}
+                    ? "Usulan biaya"
+                    : "Biaya final"
+                  : "Nominal tagihan"}
               </p>
-              <p className="font-heading text-lg font-semibold tabular-nums text-foreground sm:text-xl">
+              <p className="font-heading text-lg font-bold tabular-nums text-foreground sm:text-xl">
                 {formatRupiah(approval.total_amount_idr)}
               </p>
             </div>
@@ -145,7 +142,7 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
               className="shrink-0 gap-1.5"
             >
               <Link href={`/approvals/${approval.id}`}>
-                {isPending ? "Tinjau & Putuskan" : "Lihat Detail"}
+                {isPending ? "Tinjau usulan" : "Lihat detail"}
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </Button>

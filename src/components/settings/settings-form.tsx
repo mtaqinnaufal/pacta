@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SETTINGS_COPY, humanizeApiError } from "@/lib/copy/labels";
 
 export interface SettingsFormValues {
   fullName: string;
@@ -114,7 +115,12 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
       const data = (await response.json().catch(() => null)) as SettingsResponse | null;
 
       if (!response.ok) {
-        toast.error(data?.error ?? "Gagal menyimpan pengaturan. Silakan coba lagi.");
+        toast.error(
+          humanizeApiError(
+            data?.error,
+            "Gagal menyimpan pengaturan. Coba sekali lagi.",
+          ),
+        );
         return;
       }
 
@@ -148,11 +154,11 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
             <div className="flex items-center gap-2">
               <Building2 className="size-4 text-primary" aria-hidden="true" />
               <CardTitle className="font-heading text-base font-semibold">
-                Profil Bisnis
+                {SETTINGS_COPY.profileTitle}
               </CardTitle>
             </div>
             <CardDescription>
-              Nama ini akan digunakan pada dokumen Change Order dan Invoice.
+              {SETTINGS_COPY.profileDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -204,17 +210,16 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
             <div className="flex items-center gap-2">
               <Wallet className="size-4 text-primary" aria-hidden="true" />
               <CardTitle className="font-heading text-base font-semibold">
-                Tarif &amp; Penagihan
+                {SETTINGS_COPY.rateTitle}
               </CardTitle>
             </div>
             <CardDescription>
-              Tarif default menjadi fallback saat kontrak tidak mencantumkan tarif
-              lembur.
+              {SETTINGS_COPY.rateDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="hourly-rate">Tarif per jam default (IDR)</Label>
+              <Label htmlFor="hourly-rate">{SETTINGS_COPY.rateLabel}</Label>
               <Input
                 id="hourly-rate"
                 name="default_hourly_rate_idr"
@@ -228,7 +233,7 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
                 disabled={saving}
               />
               <p className="text-[11px] text-muted-foreground">
-                Digunakan sebagai fallback perhitungan biaya tambahan.
+                {SETTINGS_COPY.rateHelper}
               </p>
             </div>
             <div className="space-y-1.5">
@@ -242,7 +247,7 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
                 </SelectContent>
               </Select>
               <p className="text-[11px] text-muted-foreground">
-                MVP hanya mendukung Rupiah (IDR).
+                Saat ini memakai mata uang Rupiah (IDR).
               </p>
             </div>
             <div className="space-y-1.5">
@@ -257,11 +262,11 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
             <div className="flex items-center gap-2">
               <Landmark className="size-4 text-primary" aria-hidden="true" />
               <CardTitle className="font-heading text-base font-semibold">
-                Informasi Rekening
+                {SETTINGS_COPY.bankTitle}
               </CardTitle>
             </div>
             <CardDescription>
-              Ditampilkan pada Invoice sebagai instruksi pembayaran pendukung.
+              {SETTINGS_COPY.bankDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -307,12 +312,12 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
           </CardContent>
           <CardFooter className="flex flex-col items-start gap-3 border-t border-border/70 bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Perubahan disimpan langsung ke profil akun Anda di Supabase.
+              {SETTINGS_COPY.saveNote}
             </p>
             <Button
               type="submit"
               size="lg"
-              className="h-9 shrink-0 px-4"
+              className="h-10 shrink-0 px-4"
               disabled={saving}
             >
               {saving ? (
@@ -320,7 +325,7 @@ export function SettingsForm({ initialValues }: { initialValues: SettingsFormVal
               ) : (
                 <Save className="size-4" aria-hidden="true" />
               )}
-              {saving ? "Menyimpan…" : "Simpan Perubahan"}
+              {saving ? SETTINGS_COPY.savingButton : SETTINGS_COPY.saveButton}
             </Button>
           </CardFooter>
         </Card>

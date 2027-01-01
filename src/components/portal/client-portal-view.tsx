@@ -40,6 +40,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  BRAND,
+  PORTAL_COPY,
+  PROJECT_STATUS_LABELS,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { formatDateTimeWIB, formatDateWIB, formatRupiah } from "@/lib/format";
 import type {
   PortalChangeOrder,
@@ -94,18 +100,7 @@ function formatHours(hours: number): string {
 }
 
 function getProjectStatusLabel(status: ProjectStatus): string {
-  switch (status) {
-    case "ACTIVE":
-      return "Aktif";
-    case "COMPLETED":
-      return "Selesai";
-    case "ARCHIVED":
-      return "Diarsipkan";
-    case "CANCELLED":
-      return "Dibatalkan";
-    default:
-      return status;
-  }
+  return PROJECT_STATUS_LABELS[status] ?? status;
 }
 
 function getCoStatusMeta(status: ChangeOrderStatus): {
@@ -115,21 +110,21 @@ function getCoStatusMeta(status: ChangeOrderStatus): {
   switch (status) {
     case "CLIENT_APPROVED":
       return {
-        label: "Disetujui Klien",
+        label: PORTAL_COPY.coStatusLabels.CLIENT_APPROVED,
         className:
           "border-success/30 bg-success/10 text-success hover:bg-success/15",
       };
     case "CANCELLED":
       return {
-        label: "Dibatalkan",
+        label: PORTAL_COPY.coStatusLabels.CANCELLED,
         className: "border-border bg-muted text-muted-foreground",
       };
     case "ISSUED":
     default:
       return {
-        label: "Menunggu Persetujuan Anda",
+        label: PORTAL_COPY.coStatusLabels.ISSUED,
         className:
-          "border-warning/40 bg-warning/15 text-warning-foreground hover:bg-warning/20",
+          "border-warning/65 bg-warning/35 text-warning-foreground hover:bg-warning/45",
       };
   }
 }
@@ -141,21 +136,21 @@ function getInvoiceStatusMeta(status: InvoiceStatus): {
   switch (status) {
     case "PAID":
       return {
-        label: "LUNAS",
+        label: PORTAL_COPY.invoiceStatusLabels.PAID,
         className:
           "border-success/30 bg-success/10 text-success hover:bg-success/15",
       };
     case "CANCELLED":
       return {
-        label: "DIBATALKAN",
+        label: PORTAL_COPY.invoiceStatusLabels.CANCELLED,
         className: "border-border bg-muted text-muted-foreground",
       };
     case "UNPAID":
     default:
       return {
-        label: "BELUM LUNAS",
+        label: PORTAL_COPY.invoiceStatusLabels.UNPAID,
         className:
-          "border-warning/40 bg-warning/15 text-warning-foreground hover:bg-warning/20",
+          "border-warning/65 bg-warning/35 text-warning-foreground hover:bg-warning/45",
       };
   }
 }
@@ -167,7 +162,7 @@ function extractApiError(payload: unknown, fallback: string): string {
     "error" in payload &&
     typeof (payload as { error?: unknown }).error === "string"
   ) {
-    return (payload as { error: string }).error;
+    return humanizeApiError((payload as { error: string }).error, fallback);
   }
   return fallback;
 }
@@ -249,7 +244,7 @@ export function ClientPortalView({
         toast.error(
           extractApiError(
             payload,
-            "Gagal menyetujui Change Order. Silakan coba kembali.",
+            "Gagal menyetujui tambahan kerja. Silakan coba kembali.",
           ),
         );
         return;
@@ -273,10 +268,10 @@ export function ClientPortalView({
       }
 
       if (result.idempotent) {
-        toast.info(`Change Order ${co.co_number} sudah disetujui sebelumnya.`);
+        toast.info(`Tambahan kerja ${co.co_number} sudah Anda setujui sebelumnya.`);
       } else {
         toast.success(
-          `Change Order ${co.co_number} berhasil disetujui. Nilai kontrak telah diperbarui.`,
+          `Tambahan kerja ${co.co_number} berhasil disetujui. Nilai kontrak telah diperbarui.`,
         );
         setApprovalNotes((prev) => {
           const next = { ...prev };
@@ -286,7 +281,7 @@ export function ClientPortalView({
       }
     } catch {
       toast.error(
-        "Koneksi terputus saat menyetujui Change Order. Silakan coba kembali.",
+        "Koneksi terputus saat menyimpan persetujuan. Silakan coba kembali.",
       );
     } finally {
       setApprovingId(null);
@@ -330,10 +325,10 @@ export function ClientPortalView({
       }
 
       if (result.idempotent) {
-        toast.info(`Invoice ${invoice.invoice_number} sudah berstatus LUNAS.`);
+        toast.info(`Tagihan ${invoice.invoice_number} sudah berstatus lunas.`);
       } else {
         toast.success(
-          `Invoice ${invoice.invoice_number} ditandai LUNAS (simulasi sandbox).`,
+          `Tagihan ${invoice.invoice_number} ditandai sudah dibayar (simulasi).`,
         );
       }
     } catch {
@@ -410,20 +405,23 @@ export function ClientPortalView({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-hidden bg-background text-foreground">
-      {/* Header Portal Publik (tanpa sidebar internal) */}
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden text-foreground">
+      {/* Header Halaman Klien (tanpa navbar aplikasi) */}
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-card/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:flex-nowrap sm:px-6 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
               <Scale className="size-4.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="font-heading text-base font-semibold leading-tight tracking-tight text-foreground">
-                Pacta
+              <p
+                translate="no"
+                className="font-heading text-base font-bold leading-tight tracking-tight text-foreground"
+              >
+                {BRAND.name}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                Portal Klien Resmi
+                {PORTAL_COPY.subtitle}
               </p>
             </div>
           </div>
@@ -431,18 +429,18 @@ export function ClientPortalView({
           {isSandbox ? (
             <Badge
               variant="outline"
-              className="h-auto max-w-full gap-1.5 whitespace-normal border-warning/50 bg-warning/15 px-2.5 py-1 text-[11px] leading-snug font-medium text-warning-foreground"
+              className="h-auto max-w-full gap-1.5 whitespace-normal border-warning/70 bg-warning/35 px-3 py-1 text-[11px] leading-snug font-medium text-warning-foreground"
             >
               <FlaskConical className="size-3 shrink-0" aria-hidden="true" />
-              <span>Powered by Pacta — Mode Sandbox Demo</span>
+              <span>{PORTAL_COPY.sandboxBadge}</span>
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className="gap-1.5 border-primary/25 bg-accent/60 px-2.5 py-1 text-[11px] text-accent-foreground"
+              className="gap-1.5 border-primary/25 bg-accent/60 px-3 py-1 text-[11px] text-accent-foreground"
             >
               <LockKeyhole className="size-3 shrink-0" aria-hidden="true" />
-              Tautan Aman
+              {PORTAL_COPY.secureBadge}
             </Badge>
           )}
         </div>
@@ -464,17 +462,17 @@ export function ClientPortalView({
                 {pendingCoCount > 0 ? (
                   <Badge
                     variant="outline"
-                    className="border-warning/40 bg-warning/15 text-[11px] text-warning-foreground"
+                    className="border-warning/65 bg-warning/35 text-[11px] text-warning-foreground"
                   >
-                    {pendingCoCount} Change Order menunggu persetujuan
+                    {pendingCoCount} tambahan kerja menunggu persetujuan
                   </Badge>
                 ) : null}
                 {unpaidInvoiceCount > 0 ? (
                   <Badge
                     variant="outline"
-                    className="border-primary/25 bg-accent/50 text-[11px] text-accent-foreground"
+                    className="border-primary/25 bg-accent/60 text-[11px] text-accent-foreground"
                   >
-                    {unpaidInvoiceCount} Invoice belum lunas
+                    {unpaidInvoiceCount} tagihan belum dibayar
                   </Badge>
                 ) : null}
               </div>
@@ -535,10 +533,10 @@ export function ClientPortalView({
                 <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 sm:p-4">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Clock
-                      className="size-3.5 text-warning"
+                      className="size-3.5 text-warning-foreground"
                       aria-hidden="true"
                     />
-                    Addendum Menunggu
+                    Tambahan menunggu
                   </div>
                   <p className="mt-1.5 font-heading text-lg font-semibold tabular-nums tracking-tight text-foreground sm:text-xl">
                     {formatRupiah(project.pending_addendum_value_idr)}
@@ -607,11 +605,10 @@ export function ClientPortalView({
                     id="portal-deliverables-heading"
                     className="font-heading text-base font-semibold text-foreground"
                   >
-                    Ringkasan Deliverables Kontrak ({deliverables.length})
+                    {PORTAL_COPY.deliverablesTitle} ({deliverables.length})
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Cakupan pekerjaan utama yang disepakati pada baseline
-                    kontrak aktif.
+                    {PORTAL_COPY.deliverablesDescription}
                   </p>
                 </div>
               </div>
@@ -630,8 +627,8 @@ export function ClientPortalView({
                 className="border-t border-border/70 py-4 sm:py-5"
               >
                 {deliverables.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
-                    Ringkasan deliverable baseline kontrak belum tersedia.
+                  <p className="rounded-[14px] border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
+                    Ringkasan hasil kerja kontrak belum tersedia.
                   </p>
                 ) : (
                   <ul className="space-y-2.5">
@@ -650,7 +647,7 @@ export function ClientPortalView({
                             </Badge>
                           ) : null}
                           <p className="text-sm font-medium text-foreground">
-                            {item.title || `Deliverable ${idx + 1}`}
+                            {item.title || `Hasil kerja ${idx + 1}`}
                           </p>
                         </div>
                         {item.description && item.description !== item.title ? (
@@ -682,11 +679,10 @@ export function ClientPortalView({
                   className="size-5 text-primary"
                   aria-hidden="true"
                 />
-                Change Order ({changeOrders.length})
+                {PORTAL_COPY.changeOrdersTitle} ({changeOrders.length})
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                Tinjau rincian pekerjaan tambahan, dasar pasal kontrak, dan
-                berikan persetujuan tertulis secara digital.
+                {PORTAL_COPY.changeOrdersDescription}
               </p>
             </div>
           </div>
@@ -694,7 +690,7 @@ export function ClientPortalView({
           {changeOrders.length === 0 ? (
             <Card className="border border-dashed border-border bg-muted/20 ring-0">
               <CardContent className="px-4 py-10 text-center text-sm text-muted-foreground">
-                Belum ada Change Order yang diterbitkan untuk proyek ini.
+                Belum ada tambahan kerja untuk proyek ini.
               </CardContent>
             </Card>
           ) : (
@@ -831,7 +827,7 @@ export function ClientPortalView({
                             </>
                           ) : null}
                           <div className="flex items-center justify-between gap-2 pt-0.5 text-sm font-semibold text-foreground">
-                            <span>Total Change Order</span>
+                            <span>Total tambahan kerja</span>
                             <span className="tabular-nums text-primary">
                               {formatRupiah(co.total_amount_idr)}
                             </span>
@@ -856,12 +852,12 @@ export function ClientPortalView({
                       {/* Kutipan Pasal Kontrak Verbatim */}
                       {co.cited_clauses_json.length > 0 ? (
                         <div className="space-y-2">
-                          <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                             <BookOpen
                               className="size-3.5 text-primary"
                               aria-hidden="true"
                             />
-                            Dasar Pasal Kontrak (Kutipan Verbatim)
+                            Dasar pasal kontrak
                           </h3>
                           <div className="space-y-2">
                             {co.cited_clauses_json.map((clause, idx) => (
@@ -981,8 +977,8 @@ export function ClientPortalView({
                                 />
                               )}
                               {isApproving
-                                ? "Menyimpan Persetujuan..."
-                                : "Setujui Change Order"}
+                                ? PORTAL_COPY.approvingCoButton
+                                : PORTAL_COPY.approveCoButton}
                             </Button>
                           </div>
                         </div>
@@ -1033,18 +1029,17 @@ export function ClientPortalView({
               className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               <Receipt className="size-5 text-primary" aria-hidden="true" />
-              Invoice &amp; Pembayaran ({invoices.length})
+              {PORTAL_COPY.invoicesTitle} ({invoices.length})
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Unduh dokumen tagihan resmi dan selesaikan pembayaran melalui
-              tautan pembayaran yang tersedia.
+              {PORTAL_COPY.invoicesDescription}
             </p>
           </div>
 
           {invoices.length === 0 ? (
             <Card className="border border-dashed border-border bg-muted/20 ring-0">
               <CardContent className="px-4 py-10 text-center text-sm text-muted-foreground">
-                Belum ada invoice yang diterbitkan untuk proyek ini.
+                Belum ada tagihan yang diterbitkan untuk proyek ini.
               </CardContent>
             </Card>
           ) : (
@@ -1127,7 +1122,7 @@ export function ClientPortalView({
                             rel="noopener noreferrer"
                           >
                             <Download className="size-4" aria-hidden="true" />
-                            Unduh PDF Invoice
+                            Unduh PDF tagihan
                           </a>
                         </Button>
 
@@ -1147,8 +1142,8 @@ export function ClientPortalView({
                                 aria-hidden="true"
                               />
                               {isSandbox
-                                ? "Bayar via Midtrans Sandbox"
-                                : "Bayar Sekarang"}
+                                ? PORTAL_COPY.payOnlineSandbox
+                                : PORTAL_COPY.payOnlineLive}
                               <ExternalLink
                                 className="size-3.5 opacity-80"
                                 aria-hidden="true"
@@ -1158,14 +1153,17 @@ export function ClientPortalView({
                         ) : null}
 
                         {isSandbox && inv.status === "UNPAID" ? (
-                          <div className="flex w-full flex-col gap-1 sm:ml-auto sm:w-auto sm:items-end">
+                          <div className="flex w-full flex-col gap-1.5 rounded-[14px] border border-warning/70 bg-warning/25 p-2.5 sm:ml-auto sm:w-auto sm:items-end">
+                            <span className="text-[11px] font-semibold text-warning-foreground">
+                              {PORTAL_COPY.simulateBoxTitle}
+                            </span>
                             <Button
                               type="button"
                               variant="secondary"
                               size="sm"
                               onClick={() => handleSimulatePayment(inv)}
                               disabled={isSimulating}
-                              className="w-full border border-warning/40 bg-warning/15 text-warning-foreground hover:bg-warning/25 sm:w-auto"
+                              className="w-full border border-warning/70 bg-card text-warning-foreground hover:bg-warning/35 sm:w-auto"
                             >
                               {isSimulating ? (
                                 <Loader2
@@ -1179,12 +1177,9 @@ export function ClientPortalView({
                                 />
                               )}
                               {isSimulating
-                                ? "Memproses..."
-                                : "Tandai Lunas (Simulasi Webhook Sandbox)"}
+                                ? PORTAL_COPY.simulatingButton
+                                : PORTAL_COPY.simulateButton}
                             </Button>
-                            <span className="text-[11px] font-medium text-warning-foreground/80">
-                              Hanya Mode Demo / Sandbox
-                            </span>
                           </div>
                         ) : null}
                       </div>
@@ -1208,12 +1203,10 @@ export function ClientPortalView({
                   className="size-5 text-primary"
                   aria-hidden="true"
                 />
-                Ajukan Permintaan Perubahan Baru
+                {PORTAL_COPY.changeRequestTitle}
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed sm:text-sm">
-                Ada kebutuhan fitur atau penyesuaian baru di luar ruang lingkup
-                awal? Kirimkan detailnya di sini agar pelaksana dapat meninjau
-                dampaknya terhadap kontrak aktif.
+                {PORTAL_COPY.changeRequestDescription}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1324,15 +1317,10 @@ export function ClientPortalView({
         </section>
       </main>
 
-      <footer className="border-t border-border/70 bg-background">
+      <footer className="border-t border-border/70 bg-card/70">
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center justify-between gap-2 px-4 py-5 text-center text-xs text-muted-foreground sm:flex-row sm:px-6 sm:text-left">
-          <p>
-            Dikelola melalui <strong className="font-medium text-foreground">Pacta</strong>{" "}
-            — Kontrak Aktif, Bayar Tepat.
-          </p>
-          <p>
-            Persetujuan &amp; pengajuan tercatat dalam jejak audit proyek.
-          </p>
+          <p>{PORTAL_COPY.footerLeft}</p>
+          <p>{PORTAL_COPY.footerRight}</p>
         </div>
       </footer>
     </div>

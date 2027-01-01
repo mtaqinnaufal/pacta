@@ -17,143 +17,79 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  BRAND,
+  DEMO_LABELS,
+  LANDING_COPY,
+  NAV_LABELS,
+} from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 
-const STEPS = [
-  {
-    number: "01",
-    title: "Unggah Kontrak",
-    description:
-      "Unggah PDF kontrak atau tempel teks SOW. Pacta mengekstrak deliverable, eksklusi, kuota revisi, dan termin pembayaran.",
-    icon: FileText,
-  },
-  {
-    number: "02",
-    title: "Agen Audit & Tool Calling",
-    description:
-      "Agen membandingkan permintaan klien dengan pasal kontrak, mengecek kuota revisi, lalu menghitung estimasi biaya secara deterministik.",
-    icon: MessageSquare,
-  },
-  {
-    number: "03",
-    title: "Gerbang Persetujuan HITL",
-    description:
-      "Setiap temuan di luar ruang lingkup atau tagihan overdue berhenti untuk Anda tinjau, ubah angka, dan pilih nada balasan.",
-    icon: ShieldCheck,
-  },
-  {
-    number: "04",
-    title: "PDF, Midtrans & Email",
-    description:
-      "Setelah Anda setujui, Pacta membuat PDF Change Order & Invoice, tautan bayar Midtrans Sandbox, dan mengirim email resmi via Resend.",
-    icon: Receipt,
-  },
-];
+const STEP_ICONS = [FileText, MessageSquare, ShieldCheck, Receipt] as const;
 
-const COMPARISONS = [
-  {
-    aspect: "Permintaan di luar lingkup",
-    without: "Dikerjakan gratis karena sungkan atau lupa isi kontrak",
-    withPacta: "Dikutip pasal kontraknya + estimasi biaya siap negosiasi",
-  },
-  {
-    aspect: "Komunikasi ke klien",
-    without: "Menghabiskan waktu merangkai kalimat agar tidak terdengar kaku",
-    withPacta: "3 pilihan nada (Hangat, Profesional, Tegas) siap sunting",
-  },
-  {
-    aspect: "Tagihan jatuh tempo",
-    without: "Terlewat berhari-hari tanpa pengingat sistematis",
-    withPacta: "Dipindai otomatis (H+1 / H+7 / H+14) lewat persetujuan HITL",
-  },
-  {
-    aspect: "Jejak keputusan",
-    without: "Tersebar di chat WhatsApp dan email pribadi",
-    withPacta: "Audit Trail kronologis antara agen AI, Anda, dan klien",
-  },
-];
-
-const VALUES = [
-  {
-    title: "Scope creep terukur",
-    description:
-      "Setiap permintaan di luar kontrak disertai kutipan pasal verbatim dan kalkulasi biaya server-side, sehingga negosiasi berpijak pada bukti.",
-    icon: ClipboardCheck,
-    tone: "bg-accent text-accent-foreground",
-  },
-  {
-    title: "Negosiasi tanpa canggung",
-    description:
-      "Pilih nada Hangat, Profesional, atau Tegas dalam Bahasa Indonesia yang alami sebelum mengirimkan Change Order maupun pengingat.",
-    icon: Sparkles,
-    tone: "bg-success/12 text-success",
-  },
-  {
-    title: "Arus kas lebih tenang",
-    description:
-      "Pantau invoice jatuh tempo, jalankan agen pemulihan arus kas, dan lacak setiap pembayaran melalui Midtrans Sandbox.",
-    icon: Wallet,
-    tone: "bg-warning/15 text-warning-foreground",
-  },
-];
+const VALUE_STYLES = [
+  { icon: ClipboardCheck, tone: "bg-accent text-accent-foreground" },
+  { icon: Sparkles, tone: "bg-success/12 text-success" },
+  { icon: Wallet, tone: "bg-warning/45 text-warning-foreground" },
+] as const;
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/75">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6 lg:px-8">
+        <div className="glass mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 rounded-full px-4 sm:px-5">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-5" aria-hidden="true" />
+            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+              <Scale className="size-4" aria-hidden="true" />
             </span>
-            <span className="font-heading text-lg font-semibold tracking-tight">
-              Pacta
+            <span
+              translate="no"
+              className="font-heading text-lg font-bold tracking-tight text-foreground"
+            >
+              {BRAND.name}
             </span>
           </Link>
-          <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Navigasi publik">
-            <Button asChild variant="ghost" size="sm" className="h-9 px-2.5 sm:px-3">
-              <Link href="/login">Masuk / Daftar</Link>
+          <nav
+            className="flex items-center gap-1.5 sm:gap-2"
+            aria-label="Navigasi utama"
+          >
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="h-9 rounded-full px-3"
+            >
+              <Link href="/login">{NAV_LABELS.signIn}</Link>
             </Button>
             <DemoLoginButton
-              label="Coba Demo"
-              loadingLabel="Memuat…"
+              label={DEMO_LABELS.loginCtaShort}
+              loadingLabel={DEMO_LABELS.loginLoading}
               size="sm"
               showSparkle={false}
-              className="h-9 px-3 text-xs sm:px-3.5 sm:text-sm"
+              className="h-9 rounded-full px-3.5 text-xs sm:text-sm"
             />
           </nav>
         </div>
       </header>
 
       <main className="flex-1">
-        <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-accent/45 via-background to-background">
+        <section className="relative overflow-hidden border-b border-border/60">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-12 lg:px-8 lg:py-24">
             <div className="min-w-0 space-y-6">
-              <Badge
-                variant="outline"
-                className="h-6 gap-1.5 rounded-full border-primary/25 bg-background/80 px-3 text-xs text-primary"
-              >
-                <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-                Untuk freelancer digital Indonesia
-              </Badge>
-              <h1 className="font-heading text-3xl leading-[1.12] font-semibold tracking-tight text-balance sm:text-5xl lg:text-[3.35rem]">
-                Kontrak Anda,{" "}
-                <span className="text-primary">dijaga aktif.</span>
+              <h1 className="font-heading text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.08] font-bold tracking-tight text-balance text-foreground">
+                {LANDING_COPY.heroHeadline}
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-lg">
-                Pacta mengubah kontrak PDF pasif menjadi agen aktif yang mengaudit
-                permintaan klien, menghitung biaya tambahan, dan menyiapkan
-                Change Order, Invoice, serta email resmi—selalu berhenti di
-                gerbang persetujuan Anda.
+                {LANDING_COPY.heroDescription}
               </p>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
                 <DemoLoginButton
-                  label="Coba Akun Demo Instan"
-                  loadingLabel="Menyiapkan akun demo…"
+                  label={LANDING_COPY.heroPrimaryCta}
+                  loadingLabel={DEMO_LABELS.loginLoading}
                   size="lg"
                   showInlineError
                   className="h-11 w-full px-5 text-sm font-semibold sm:w-auto"
@@ -164,16 +100,12 @@ export default function HomePage() {
                   size="lg"
                   className="h-11 w-full px-5 text-sm sm:w-auto"
                 >
-                  <Link href="/login">Masuk / Daftar</Link>
+                  <Link href="/login">{LANDING_COPY.heroSecondaryCta}</Link>
                 </Button>
               </div>
 
               <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-                {[
-                  "Human-in-the-loop penuh",
-                  "Midtrans Sandbox",
-                  "3 proyek demo sintetis siap uji",
-                ].map((item) => (
+                {LANDING_COPY.heroHighlights.map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <CheckCircle2
                       className="size-3.5 shrink-0 text-success"
@@ -189,56 +121,62 @@ export default function HomePage() {
               <CardHeader className="border-b border-border/70 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <FileText className="size-3.5 shrink-0" aria-hidden="true" />
-                    Contoh audit permintaan klien
+                    <FileText
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    {LANDING_COPY.previewLabel}
                   </div>
                   <Badge
                     variant="outline"
-                    className="border-warning/40 bg-warning/15 text-[11px] text-warning-foreground"
+                    className="border-destructive/30 bg-[var(--luar-lembut)] text-[11px] text-destructive"
                   >
-                    Out-of-Scope
+                    {LANDING_COPY.previewBadge}
                   </Badge>
                 </div>
-                <CardTitle className="text-base leading-snug font-medium">
-                  &ldquo;Tambahkan juga fitur payment gateway &amp; ekspor Excel,
-                  ya. Masih satu proyek kan?&rdquo;
+                <CardTitle className="text-base leading-snug font-semibold">
+                  {LANDING_COPY.previewMessage}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-4">
-                <div className="rounded-lg border border-border bg-muted/50 p-3.5">
-                  <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                    Pasal terkait · Pasal 3 Pengecualian
+                <div className="rounded-[14px] border border-border bg-muted/45 p-3.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    {LANDING_COPY.previewClauseTitle}
                   </p>
                   <p className="mt-1.5 text-sm leading-relaxed text-foreground">
-                    &ldquo;Fitur e-commerce/payment gateway dan ekspor laporan
-                    Excel/CSV tidak termasuk dalam ruang lingkup awal.&rdquo;
+                    <span className="stabilo-mark">
+                      {LANDING_COPY.previewClauseQuote}
+                    </span>
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="min-w-0 rounded-lg border border-border p-3">
-                    <p className="text-[11px] text-muted-foreground">
-                      Estimasi tambahan
+                  <div className="min-w-0 rounded-[14px] border border-border p-3">
+                    <p className="text-xs text-muted-foreground">
+                      {LANDING_COPY.previewCostLabel}
                     </p>
-                    <p className="mt-1 truncate font-heading text-base font-semibold tabular-nums sm:text-lg">
+                    <p className="mt-1 truncate font-heading text-base font-bold tabular-nums sm:text-lg">
                       {formatRupiah(2_800_000)}
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-lg border border-border p-3">
-                    <p className="text-[11px] text-muted-foreground">
-                      Dampak jadwal
+                  <div className="min-w-0 rounded-[14px] border border-border p-3">
+                    <p className="text-xs text-muted-foreground">
+                      {LANDING_COPY.previewDeadlineLabel}
                     </p>
-                    <p className="mt-1 font-heading text-base font-semibold sm:text-lg">
+                    <p className="mt-1 font-heading text-base font-bold sm:text-lg">
                       +3 hari
                     </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/8 px-3.5 py-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-primary">
-                    <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                    Menunggu persetujuan Anda
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-accent/70 px-3.5 py-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-accent-foreground">
+                    <ShieldCheck
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    {LANDING_COPY.previewWaiting}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">
-                    Belum ada email terkirim
+                  <span className="text-xs text-muted-foreground">
+                    {LANDING_COPY.previewNoEmail}
                   </span>
                 </div>
               </CardContent>
@@ -246,33 +184,30 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <section
+          id="cara-kerja"
+          className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+        >
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-medium tracking-wider text-primary uppercase">
-              Alur kerja
-            </p>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Dari kontrak ke tagihan dalam empat langkah
+            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+              {LANDING_COPY.stepsTitle}
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Agen menjalankan analisis dan tool calling secara transparan,
-              sementara keputusan berisiko tinggi tetap berada di tangan Anda.
+              {LANDING_COPY.stepsDescription}
             </p>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step) => {
-              const Icon = step.icon;
+            {LANDING_COPY.steps.map((step, index) => {
+              const Icon = STEP_ICONS[index]!;
               return (
-                <Card key={step.number} className="border border-border/80 ring-0">
+                <Card
+                  key={step.title}
+                  className="border border-border/80 bg-card ring-0"
+                >
                   <CardHeader className="space-y-3 pb-2">
-                    <div className="flex items-center justify-between">
-                      <span className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                        <Icon className="size-4.5" aria-hidden="true" />
-                      </span>
-                      <span className="font-heading text-xs font-semibold tracking-wider text-muted-foreground/80 tabular-nums">
-                        {step.number}
-                      </span>
-                    </div>
+                    <span className="flex size-10 items-center justify-center rounded-[14px] bg-accent text-accent-foreground">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
                     <CardTitle className="text-base font-semibold">
                       {step.title}
                     </CardTitle>
@@ -288,43 +223,46 @@ export default function HomePage() {
 
         <Separator />
 
-        <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
+        <section
+          id="fitur"
+          className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+        >
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-medium tracking-wider text-primary uppercase">
-              Perbandingan ringkas
-            </p>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Bedanya bekerja tanpa dan dengan Pacta
+            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+              {LANDING_COPY.compareTitle}
             </h2>
           </div>
 
           <div className="mt-8 grid gap-3 md:grid-cols-2">
-            {COMPARISONS.map((row) => (
+            {LANDING_COPY.comparisons.map((row) => (
               <Card
                 key={row.aspect}
                 className="border border-border/80 bg-card ring-0"
               >
                 <CardContent className="space-y-3 p-4 sm:p-5">
-                  <p className="font-heading text-sm font-semibold text-foreground">
+                  <p className="font-heading text-base font-semibold text-foreground">
                     {row.aspect}
                   </p>
-                  <div className="grid gap-2 text-xs leading-relaxed">
-                    <div className="flex items-start gap-2 rounded-md bg-muted/60 px-3 py-2 text-muted-foreground">
-                      <Minus className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <div className="grid gap-2 text-sm leading-relaxed">
+                    <div className="flex items-start gap-2 rounded-[12px] bg-muted/65 px-3 py-2 text-muted-foreground">
+                      <Minus
+                        className="mt-1 size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                       <span>
-                        <strong className="font-medium text-foreground/80">
+                        <strong className="font-medium text-foreground">
                           Tanpa Pacta:
                         </strong>{" "}
                         {row.without}
                       </span>
                     </div>
-                    <div className="flex items-start gap-2 rounded-md bg-success/10 px-3 py-2 text-foreground">
+                    <div className="flex items-start gap-2 rounded-[12px] bg-success/10 px-3 py-2 text-foreground">
                       <CheckCircle2
-                        className="mt-0.5 size-3.5 shrink-0 text-success"
+                        className="mt-1 size-3.5 shrink-0 text-success"
                         aria-hidden="true"
                       />
                       <span>
-                        <strong className="font-medium text-success">
+                        <strong className="font-semibold text-success">
                           Dengan Pacta:
                         </strong>{" "}
                         {row.withPacta}
@@ -341,21 +279,22 @@ export default function HomePage() {
 
         <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
           <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-medium tracking-wider text-primary uppercase">
-              Mengapa Pacta
-            </p>
-            <h2 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Perlindungan nyata untuk pendapatan hasil kerja Anda
+            <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">
+              {LANDING_COPY.valuesTitle}
             </h2>
           </div>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {VALUES.map((value) => {
-              const Icon = value.icon;
+            {LANDING_COPY.values.map((value, index) => {
+              const style = VALUE_STYLES[index]!;
+              const Icon = style.icon;
               return (
-                <Card key={value.title} className="border border-border/80 ring-0">
+                <Card
+                  key={value.title}
+                  className="border border-border/80 bg-card ring-0"
+                >
                   <CardHeader className="space-y-3 pb-2">
                     <span
-                      className={`flex size-10 items-center justify-center rounded-xl ${value.tone}`}
+                      className={`flex size-10 items-center justify-center rounded-[14px] ${style.tone}`}
                     >
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
@@ -373,17 +312,15 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-border/80 bg-sidebar">
+      <footer className="border-t border-border/70 bg-card/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
             <Scale className="size-4 text-primary" aria-hidden="true" />
-            <span className="font-medium text-foreground">Pacta</span>
-            <span>— MVP Tech League 2026</span>
+            <span translate="no" className="font-semibold text-foreground">
+              {BRAND.name}
+            </span>
           </div>
-          <p>
-            Seluruh data, kontrak, dan transaksi bersifat sintetis · Midtrans
-            Sandbox (tidak ada uang asli)
-          </p>
+          <p>{BRAND.sandboxFooter}</p>
         </div>
       </footer>
     </div>

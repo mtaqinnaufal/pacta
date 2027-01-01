@@ -3,14 +3,14 @@ import { connection } from "next/server";
 
 import { NewProjectWizard } from "@/components/contracts/new-project-wizard";
 import { PageHeader } from "@/components/layout/page-header";
+import { PAGE_METADATA } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/server";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Proyek Baru",
-  description:
-    "Buat proyek baru, unggah PDF kontrak atau tempel teks SOW, lalu verifikasi dan kunci baseline.",
+  title: PAGE_METADATA.newProject.title,
+  description: PAGE_METADATA.newProject.description,
 };
 
 export default async function NewProjectPage() {
@@ -38,9 +38,8 @@ export default async function NewProjectPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Contract Vault"
-        title="Proyek Baru"
-        description="Unggah kontrak kerja PDF (maks. 5 MB) atau tempel teks SOW, tinjau hasil ekstraksi berdampingan dengan dokumen asli, lalu kunci sebagai baseline aktif."
+        title="Proyek baru"
+        description="Unggah PDF kontrak (maks. 5 MB) atau tempel teksnya, periksa hasil bacaan berdampingan dengan dokumen asli, lalu kunci kontrak."
       />
 
       <NewProjectWizard defaultHourlyRateIdr={defaultHourlyRateIdr} />

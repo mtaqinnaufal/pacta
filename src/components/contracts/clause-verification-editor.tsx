@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { WIZARD_COPY, humanizeApiError } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import {
   lockContractSchema,
@@ -313,21 +314,23 @@ export function ClauseVerificationEditor({
       const data = (await response.json().catch(() => null)) as LockResponse | null;
 
       if (!response.ok) {
-        const msg =
-          data?.error ?? "Gagal mengunci baseline kontrak. Silakan coba lagi.";
+        const msg = humanizeApiError(
+          data?.error,
+          "Belum bisa mengunci kontrak. Coba sekali lagi.",
+        );
         setErrorMessage(msg);
         toast.error(msg);
         return;
       }
 
       toast.success(
-        `Baseline kontrak berhasil dikunci (${data?.clauses_count ?? 0} klausul aktif).`,
+        `Kontrak berhasil dikunci (${data?.clauses_count ?? 0} pasal aktif).`,
       );
       router.push(`/projects/${projectId}`);
       router.refresh();
     } catch {
       const msg =
-        "Tidak dapat terhubung ke server saat mengunci baseline. Coba lagi.";
+        "Belum bisa terhubung ke server saat mengunci kontrak. Coba lagi.";
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
@@ -361,8 +364,7 @@ export function ClauseVerificationEditor({
               {projectName}
             </h2>
             <p className="truncate text-xs text-muted-foreground">
-              Klien: {clientName} · Tinjau hasil ekstraksi berdampingan dengan
-              dokumen asli sebelum mengunci baseline.
+              Klien: {clientName} · {WIZARD_COPY.lockHint}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -389,7 +391,7 @@ export function ClauseVerificationEditor({
               ) : (
                 <Lock className="size-4" aria-hidden="true" />
               )}
-              {locking ? "Mengunci Baseline…" : "Kunci Baseline Kontrak"}
+              {locking ? WIZARD_COPY.lockingButton : WIZARD_COPY.lockButton}
             </Button>
           </div>
         </CardContent>
@@ -466,8 +468,8 @@ export function ClauseVerificationEditor({
                     </CardTitle>
                   </div>
                   <CardDescription className="text-xs">
-                    {rawText.length.toLocaleString("id-ID")} karakter · Gunakan
-                    untuk mencocokkan kutipan verbatim.
+                    {rawText.length.toLocaleString("id-ID")} karakter · Cocokkan
+                    dengan kutipan pasal di sebelah kanan.
                   </CardDescription>
                 </div>
                 <Button
@@ -514,16 +516,16 @@ export function ClauseVerificationEditor({
                 </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                Parameter ini menjadi acuan otomatis saat agen menghitung Change
-                Order dan sisa kuota revisi.
+                Aturan ini dipakai Pacta saat menghitung biaya tambahan dan sisa
+                jatah revisi.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              {/* Kuota Revisi */}
+              {/* Jatah Revisi */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="verify-revision-limit">
-                    Kuota maksimal revisi
+                    Batas maksimal revisi
                   </Label>
                   {revisionLimitMissing || revisionLimit.trim() === "" ? (
                     <Badge
@@ -552,7 +554,7 @@ export function ClauseVerificationEditor({
                     htmlFor="verify-revision-quote"
                     className="text-[11px] text-muted-foreground"
                   >
-                    Kutipan verbatim aturan revisi (opsional)
+                    Kutipan aturan revisi dari kontrak (opsional)
                   </Label>
                   <Textarea
                     id="verify-revision-quote"
@@ -612,9 +614,9 @@ export function ClauseVerificationEditor({
                 {hasSuggestedRate ? (
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <p className="text-[11px] leading-relaxed text-warning-foreground">
-                      Nilai saran otomatis diisi dari tarif default profil Anda (
-                      {formatRupiah(suggestedHourlyRateIdr)}/jam). Periksa lalu
-                      kunci baseline untuk mengonfirmasi.
+                      Diisi otomatis dari tarif bawaan di Pengaturan (
+                      {formatRupiah(suggestedHourlyRateIdr)}/jam). Periksa dulu
+                      sebelum mengunci kontrak.
                     </p>
                     {overtimeRate !== String(suggestedHourlyRateIdr) ? (
                       <Button
@@ -643,7 +645,7 @@ export function ClauseVerificationEditor({
                     htmlFor="verify-overtime-quote"
                     className="text-[11px] text-muted-foreground"
                   >
-                    Kutipan verbatim tarif ekstra (opsional)
+                    Kutipan tarif tambahan dari kontrak (opsional)
                   </Label>
                   <Textarea
                     id="verify-overtime-quote"
@@ -672,7 +674,7 @@ export function ClauseVerificationEditor({
                     aria-hidden="true"
                   />
                   <CardTitle className="font-heading text-base font-semibold">
-                    Deliverables ({deliverables.length})
+                    Hasil kerja ({deliverables.length})
                   </CardTitle>
                 </div>
                 <Button
@@ -694,34 +696,35 @@ export function ClauseVerificationEditor({
                   disabled={locking}
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
-                  Tambah Deliverable
+                  Tambah hasil kerja
                 </Button>
               </div>
               <CardDescription className="text-xs">
-                Daftar hasil kerja yang termasuk dalam ruang lingkup kontrak.
+                Daftar hasil kerja yang termasuk dalam ruang lingkup kerja
+                kontrak.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {deliverables.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
-                  Belum ada deliverable. Klik &ldquo;Tambah Deliverable&rdquo;
+                <p className="rounded-[14px] border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
+                  Belum ada hasil kerja. Klik &ldquo;Tambah hasil kerja&rdquo;
                   untuk menambahkannya secara manual.
                 </p>
               ) : (
                 deliverables.map((item, idx) => (
                   <div
                     key={item._key}
-                    className="space-y-3 rounded-lg border border-border/80 bg-muted/20 p-3"
+                    className="space-y-3 rounded-[14px] border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="outline" className="text-[11px]">
-                        Deliverable #{idx + 1}
+                        Hasil kerja #{idx + 1}
                       </Badge>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Hapus deliverable ${idx + 1}`}
+                        aria-label={`Hapus hasil kerja ${idx + 1}`}
                         onClick={() =>
                           setDeliverables((prev) =>
                             prev.filter((d) => d._key !== item._key),
@@ -761,11 +764,11 @@ export function ClauseVerificationEditor({
                           htmlFor={`${item._key}-title`}
                           className="text-[11px] text-muted-foreground"
                         >
-                          Judul Deliverable *
+                          Judul hasil kerja *
                         </Label>
                         <Input
                           id={`${item._key}-title`}
-                          placeholder="Judul ringkas deliverable"
+                          placeholder="Judul singkat hasil kerja"
                           value={item.title}
                           onChange={(e) =>
                             updateDeliverable(item._key, "title", e.target.value)
@@ -802,7 +805,7 @@ export function ClauseVerificationEditor({
                         htmlFor={`${item._key}-quote`}
                         className="text-[11px] text-muted-foreground"
                       >
-                        Kutipan Verbatim
+                        Kutipan dari kontrak
                       </Label>
                       <Textarea
                         id={`${item._key}-quote`}
@@ -835,7 +838,7 @@ export function ClauseVerificationEditor({
                     aria-hidden="true"
                   />
                   <CardTitle className="font-heading text-base font-semibold">
-                    Exclusions / Out-of-Scope ({exclusions.length})
+                    Tidak termasuk ({exclusions.length})
                   </CardTitle>
                 </div>
                 <Button
@@ -856,35 +859,34 @@ export function ClauseVerificationEditor({
                   disabled={locking}
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
-                  Tambah Eksklusi
+                  Tambah pengecualian
                 </Button>
               </div>
               <CardDescription className="text-xs">
-                Pekerjaan yang secara eksplisit tidak termasuk dalam nilai
-                kontrak awal.
+                Pekerjaan yang secara jelas tidak termasuk dalam kontrak awal.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {exclusions.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
-                  Belum ada eksklusi yang terdeteksi. Tambahkan bila ada batasan
-                  pekerjaan di kontrak.
+                <p className="rounded-[14px] border border-dashed border-border bg-muted/30 px-4 py-5 text-center text-xs text-muted-foreground">
+                  Belum ada pengecualian yang terdeteksi. Tambahkan kalau ada
+                  batasan pekerjaan di kontrak.
                 </p>
               ) : (
                 exclusions.map((item, idx) => (
                   <div
                     key={item._key}
-                    className="space-y-3 rounded-lg border border-border/80 bg-muted/20 p-3"
+                    className="space-y-3 rounded-[14px] border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="outline" className="text-[11px]">
-                        Eksklusi #{idx + 1}
+                        Tidak termasuk #{idx + 1}
                       </Badge>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        aria-label={`Hapus eksklusi ${idx + 1}`}
+                        aria-label={`Hapus pengecualian ${idx + 1}`}
                         onClick={() =>
                           setExclusions((prev) =>
                             prev.filter((d) => d._key !== item._key),
@@ -924,7 +926,7 @@ export function ClauseVerificationEditor({
                           htmlFor={`${item._key}-desc`}
                           className="text-[11px] text-muted-foreground"
                         >
-                          Deskripsi Eksklusi *
+                          Hal yang tidak termasuk *
                         </Label>
                         <Input
                           id={`${item._key}-desc`}
@@ -947,7 +949,7 @@ export function ClauseVerificationEditor({
                         htmlFor={`${item._key}-quote`}
                         className="text-[11px] text-muted-foreground"
                       >
-                        Kutipan Verbatim
+                        Kutipan dari kontrak
                       </Label>
                       <Textarea
                         id={`${item._key}-quote`}
@@ -1112,7 +1114,7 @@ export function ClauseVerificationEditor({
                         htmlFor={`${item._key}-quote`}
                         className="text-[11px] text-muted-foreground"
                       >
-                        Kutipan Verbatim
+                        Kutipan dari kontrak
                       </Label>
                       <Textarea
                         id={`${item._key}-quote`}
@@ -1269,7 +1271,7 @@ export function ClauseVerificationEditor({
                           htmlFor={`${item._key}-quote`}
                           className="text-[11px] text-muted-foreground"
                         >
-                          Teks Verbatim Pasal *
+                          Isi pasal *
                         </Label>
                         <Textarea
                           id={`${item._key}-quote`}
@@ -1317,7 +1319,7 @@ export function ClauseVerificationEditor({
               ) : (
                 <Lock className="size-4" aria-hidden="true" />
               )}
-              {locking ? "Mengunci Baseline…" : "Kunci Baseline Kontrak"}
+              {locking ? WIZARD_COPY.lockingButton : WIZARD_COPY.lockButton}
             </Button>
           </div>
         </div>

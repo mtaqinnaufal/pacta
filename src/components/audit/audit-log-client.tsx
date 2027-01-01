@@ -39,6 +39,12 @@ import type {
   AuditLogListItem,
   AuditProjectOption,
 } from "@/lib/audit-log/data";
+import {
+  AUDIT_ACTOR_LABELS,
+  AUDIT_COPY,
+  NAV_LABELS,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { formatDateTimeWIB } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AuditActorType } from "@/types/database";
@@ -50,24 +56,20 @@ const ACTOR_META: Record<
   { label: string; className: string }
 > = {
   AI_AGENT: {
-    label: "AI_AGENT",
-    className:
-      "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300",
+    label: AUDIT_ACTOR_LABELS.AI_AGENT,
+    className: "border-primary/30 bg-accent text-accent-foreground",
   },
   HUMAN_USER: {
-    label: "HUMAN_USER",
-    className:
-      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
+    label: AUDIT_ACTOR_LABELS.HUMAN_USER,
+    className: "border-success/30 bg-success/10 text-success",
   },
   CLIENT_PORTAL: {
-    label: "CLIENT_PORTAL",
-    className:
-      "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
+    label: AUDIT_ACTOR_LABELS.CLIENT_PORTAL,
+    className: "border-warning/70 bg-warning/35 text-warning-foreground",
   },
   SYSTEM: {
-    label: "SYSTEM",
-    className:
-      "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+    label: AUDIT_ACTOR_LABELS.SYSTEM,
+    className: "border-border bg-muted text-muted-foreground",
   },
 };
 
@@ -75,11 +77,11 @@ const ACTOR_FILTER_OPTIONS: ReadonlyArray<{
   value: ActorFilterValue;
   label: string;
 }> = [
-  { value: "ALL", label: "Semua Aktor" },
-  { value: "AI_AGENT", label: "AI_AGENT" },
-  { value: "HUMAN_USER", label: "HUMAN_USER" },
-  { value: "CLIENT_PORTAL", label: "CLIENT_PORTAL" },
-  { value: "SYSTEM", label: "SYSTEM" },
+  { value: "ALL", label: "Semua pelaku" },
+  { value: "AI_AGENT", label: AUDIT_ACTOR_LABELS.AI_AGENT },
+  { value: "HUMAN_USER", label: AUDIT_ACTOR_LABELS.HUMAN_USER },
+  { value: "CLIENT_PORTAL", label: AUDIT_ACTOR_LABELS.CLIENT_PORTAL },
+  { value: "SYSTEM", label: AUDIT_ACTOR_LABELS.SYSTEM },
 ];
 
 function safeFormatDateTimeWIB(value: string): string {
@@ -166,7 +168,9 @@ export function AuditLogClient({
         | null;
 
       if (!response.ok) {
-        throw new Error(data?.error ?? "Gagal memuat catatan audit.");
+        throw new Error(
+          humanizeApiError(data?.error, "Belum bisa memuat riwayat."),
+        );
       }
 
       setLogs(data?.logs ?? []);
@@ -176,8 +180,8 @@ export function AuditLogClient({
     } catch (error) {
       toast.error(
         error instanceof Error
-          ? error.message
-          : "Tidak dapat terhubung ke server.",
+          ? humanizeApiError(error.message)
+          : "Belum bisa terhubung ke server.",
       );
     } finally {
       setLoading(false);
@@ -201,24 +205,17 @@ export function AuditLogClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Transparansi"
-        title="Audit Trail"
-        description="Jejak kronologis append-only untuk setiap keputusan agen AI, pengguna manusia, Client Portal, dan sistem."
+        title={NAV_LABELS.auditLog}
+        description="Catatan lengkap setiap langkah yang dilakukan kamu, Capi, klien, dan sistem."
         actions={
           <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className="h-7 rounded-full px-3 text-xs text-muted-foreground"
-            >
-              Append-only
-            </Badge>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleRefresh}
               disabled={loading}
-              className="h-8"
+              className="h-9"
             >
               {loading ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -238,15 +235,15 @@ export function AuditLogClient({
               <div className="flex items-center gap-2">
                 <ScrollText className="size-4 text-primary" aria-hidden="true" />
                 <CardTitle className="font-heading text-base font-semibold">
-                  Riwayat Aktivitas
+                  Catatan aktivitas
                 </CardTitle>
                 <Badge variant="secondary" className="text-[11px] tabular-nums">
-                  {logs.length} entri
+                  {logs.length} catatan
                 </Badge>
               </div>
               <CardDescription>
-                Urut dari kejadian terbaru (WIB). Klik baris atau tombol Detail
-                JSON untuk melihat metadata lengkap.
+                Urut dari yang terbaru (WIB). Buka detail teknis bila ingin
+                melihat data mentahnya.
               </CardDescription>
             </div>
 
@@ -256,10 +253,10 @@ export function AuditLogClient({
                   aria-label="Filter berdasarkan proyek"
                   className="h-9 w-full sm:w-56"
                 >
-                  <SelectValue placeholder="Semua Proyek" />
+                  <SelectValue placeholder="Semua proyek" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Semua Proyek</SelectItem>
+                  <SelectItem value="ALL">Semua proyek</SelectItem>
                   {projects.map((project) => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
@@ -275,10 +272,10 @@ export function AuditLogClient({
                 }
               >
                 <SelectTrigger
-                  aria-label="Filter berdasarkan aktor"
+                  aria-label="Filter berdasarkan pelaku"
                   className="h-9 w-full sm:w-44"
                 >
-                  <SelectValue placeholder="Semua Aktor" />
+                  <SelectValue placeholder="Semua pelaku" />
                 </SelectTrigger>
                 <SelectContent>
                   {ACTOR_FILTER_OPTIONS.map((option) => (
@@ -303,7 +300,7 @@ export function AuditLogClient({
                 }
                 aria-pressed={actorFilter === actorKey}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wide transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "rounded-full border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   ACTOR_META[actorKey].className,
                   actorFilter !== "ALL" && actorFilter !== actorKey
                     ? "opacity-45 hover:opacity-80"
@@ -318,33 +315,31 @@ export function AuditLogClient({
 
         <CardContent className="min-w-0">
           {logs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
+              <span className="flex size-10 items-center justify-center rounded-[12px] bg-accent text-accent-foreground">
                 <ScrollText className="size-4.5" aria-hidden="true" />
               </span>
               <p className="text-sm font-medium text-foreground">
-                Tidak ada catatan audit untuk filter ini
+                Belum ada catatan untuk filter ini
               </p>
               <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Ubah filter proyek atau aktor, atau jalankan audit scope creep /
-                agen pemulihan arus kas untuk melihat entri baru.
+                Ubah filter proyek atau pelaku, atau cek permintaan klien untuk
+                melihat catatan baru.
               </p>
             </div>
           ) : (
             <>
               {/* Desktop Table (>= md) */}
-              <div className="hidden overflow-hidden rounded-lg border border-border md:block">
+              <div className="hidden overflow-hidden rounded-[14px] border border-border md:block">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/50 hover:bg-muted/50">
                       <TableHead className="w-44 text-xs">Waktu (WIB)</TableHead>
-                      <TableHead className="w-36 text-xs">Aktor</TableHead>
+                      <TableHead className="w-28 text-xs">Pelaku</TableHead>
                       <TableHead className="w-44 text-xs">Proyek</TableHead>
-                      <TableHead className="text-xs">
-                        Aksi &amp; Ringkasan
-                      </TableHead>
-                      <TableHead className="w-24 text-right text-xs">
-                        Detail
+                      <TableHead className="text-xs">Kejadian</TableHead>
+                      <TableHead className="w-36 text-right text-xs">
+                        Detail teknis
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -364,7 +359,7 @@ export function AuditLogClient({
                               <Badge
                                 variant="outline"
                                 className={cn(
-                                  "font-mono text-[10px] font-medium tracking-wide",
+                                  "text-xs font-medium",
                                   actorStyle.className,
                                 )}
                               >
@@ -375,14 +370,9 @@ export function AuditLogClient({
                               {log.project_name ?? "—"}
                             </TableCell>
                             <TableCell className="max-w-md whitespace-normal">
-                              <div className="space-y-1">
-                                <span className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
-                                  {log.action_code}
-                                </span>
-                                <p className="text-xs leading-relaxed text-muted-foreground">
-                                  {log.summary}
-                                </p>
-                              </div>
+                              <p className="text-xs leading-relaxed text-foreground">
+                                {humanizeApiError(log.summary, log.summary)}
+                              </p>
                             </TableCell>
                             <TableCell className="text-right">
                               <Button
@@ -393,7 +383,9 @@ export function AuditLogClient({
                                 onClick={() => toggleRow(log.id)}
                                 className="h-7 gap-1 px-2 text-xs"
                               >
-                                <span>JSON</span>
+                                <span>
+                                  {isExpanded ? "Tutup" : "Lihat detail"}
+                                </span>
                                 {isExpanded ? (
                                   <ChevronUp
                                     className="size-3.5"
@@ -415,10 +407,10 @@ export function AuditLogClient({
                                 className="whitespace-normal p-4"
                               >
                                 <div className="space-y-1.5">
-                                  <p className="text-[11px] font-medium text-muted-foreground">
-                                    metadata_json · {log.action_code}
+                                  <p className="font-mono text-[11px] font-medium text-muted-foreground">
+                                    {log.actor_type} · {log.action_code}
                                   </p>
-                                  <pre className="max-h-72 overflow-x-auto rounded-lg border border-border bg-card p-3 font-mono text-[11px] leading-relaxed text-foreground">
+                                  <pre className="max-h-72 overflow-x-auto rounded-[12px] border border-border bg-card p-3 font-mono text-[11px] leading-relaxed text-foreground">
                                     {formatMetadataJson(log.metadata_json)}
                                   </pre>
                                 </div>
@@ -432,7 +424,7 @@ export function AuditLogClient({
                 </Table>
               </div>
 
-              {/* Mobile Card List (< md) — nol horizontal overflow di 375px */}
+              {/* Mobile Card List (< md) — nol horizontal overflow di 360px */}
               <div className="space-y-3 md:hidden">
                 {logs.map((log) => {
                   const actorStyle =
@@ -442,13 +434,13 @@ export function AuditLogClient({
                   return (
                     <article
                       key={log.id}
-                      className="min-w-0 space-y-2.5 rounded-xl border border-border/80 bg-card p-3.5"
+                      className="min-w-0 space-y-2.5 rounded-[14px] border border-border/80 bg-card p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge
                           variant="outline"
                           className={cn(
-                            "font-mono text-[10px] font-medium tracking-wide",
+                            "text-xs font-medium",
                             actorStyle.className,
                           )}
                         >
@@ -465,11 +457,8 @@ export function AuditLogClient({
                             {log.project_name}
                           </p>
                         ) : null}
-                        <span className="inline-block max-w-full truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground">
-                          {log.action_code}
-                        </span>
-                        <p className="text-xs leading-relaxed break-words text-muted-foreground">
-                          {log.summary}
+                        <p className="text-xs leading-relaxed break-words text-foreground">
+                          {humanizeApiError(log.summary, log.summary)}
                         </p>
                       </div>
 
@@ -480,12 +469,12 @@ export function AuditLogClient({
                           size="sm"
                           aria-expanded={isExpanded}
                           onClick={() => toggleRow(log.id)}
-                          className="h-7 w-full justify-between px-2.5 text-xs"
+                          className="h-8 w-full justify-between px-2.5 text-xs"
                         >
                           <span>
                             {isExpanded
-                              ? "Sembunyikan metadata_json"
-                              : "Lihat metadata_json"}
+                              ? AUDIT_COPY.hideTechnicalDetails
+                              : AUDIT_COPY.showTechnicalDetails}
                           </span>
                           {isExpanded ? (
                             <ChevronUp
@@ -502,9 +491,14 @@ export function AuditLogClient({
                       </div>
 
                       {isExpanded ? (
-                        <pre className="max-h-60 overflow-x-auto rounded-lg border border-border bg-muted/40 p-2.5 font-mono text-[10px] leading-relaxed text-foreground">
-                          {formatMetadataJson(log.metadata_json)}
-                        </pre>
+                        <div className="space-y-1.5">
+                          <p className="font-mono text-[10px] text-muted-foreground">
+                            {log.actor_type} · {log.action_code}
+                          </p>
+                          <pre className="max-h-60 overflow-x-auto rounded-[12px] border border-border bg-muted/40 p-2.5 font-mono text-[10px] leading-relaxed text-foreground">
+                            {formatMetadataJson(log.metadata_json)}
+                          </pre>
+                        </div>
                       ) : null}
                     </article>
                   );
