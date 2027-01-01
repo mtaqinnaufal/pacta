@@ -240,6 +240,15 @@ export async function DELETE(_request: Request, context: RouteContext) {
       .maybeSingle();
 
     if (error) {
+      if (error.code === "23503") {
+        return NextResponse.json(
+          {
+            error:
+              "Proyek belum bisa dihapus karena masih terhubung dengan data lain.",
+          },
+          { status: 409 },
+        );
+      }
       throw new Error(`Gagal menghapus proyek: ${error.message}`);
     }
 
@@ -250,7 +259,20 @@ export async function DELETE(_request: Request, context: RouteContext) {
       );
     }
 
-    return NextResponse.json({ ok: true, id: deleted.id });
+    const { count: pendingApprovalsCount, error: pendingCountError } =
+      await supabase
+        .from("approval_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("status", "PENDING_APPROVAL");
+
+    return NextResponse.json({
+      ok: true,
+      id: deleted.id,
+      ...(!pendingCountError && typeof pendingApprovalsCount === "number"
+        ? { pending_approvals_count: pendingApprovalsCount }
+        : {}),
+    });
   } catch (error) {
     console.error("DELETE /api/projects/[id] error:", error);
     return NextResponse.json(

@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { ScopeAuditPanel } from "@/components/agent/scope-audit-panel";
 
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
+import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog";
 import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -312,6 +313,10 @@ export function ProjectDetailView({
                 </Link>
               </Button>
             ) : null}
+            <DeleteProjectDialog
+              projectId={project.id}
+              projectName={project.name}
+            />
           </div>
         </div>
 
