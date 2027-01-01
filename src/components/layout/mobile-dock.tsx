@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 
 import { ResetDemoDialog } from "@/components/layout/demo-banner";
-import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,12 +44,11 @@ export function MobileTopBar({ isDemoAccount }: { isDemoAccount: boolean }) {
         <div className="glass flex h-12 w-full items-center justify-between gap-2 rounded-full px-3.5">
           <Link
             href="/dashboard"
-            className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex items-center rounded-full px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <PactaLogoMark size={30} />
             <span
               translate="no"
-              className="font-heading text-base font-bold tracking-tight text-foreground"
+              className="font-heading text-[1.25rem] leading-none font-semibold tracking-[-0.03em] text-foreground"
             >
               {BRAND.name}
             </span>

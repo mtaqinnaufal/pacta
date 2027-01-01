@@ -119,8 +119,8 @@ export function HeroDemo() {
         </div>
       </div>
 
-      {/* Catatan tempel kuning yang bisa digeser (desktop lebar) */}
-      <div className="pointer-events-none absolute -top-9 right-4 z-20 hidden xl:block">
+      {/* Catatan tempel kuning yang bisa digeser (desktop lebar, tidak menimpa bar atas) */}
+      <div className="pointer-events-none absolute -top-14 -right-2 z-20 hidden xl:block">
         <div className="pointer-events-auto">
           <StickyNote
             text="Pasal 4: maks 2× revisi"
@@ -145,17 +145,35 @@ export function HeroDemo() {
         </motion.div>
       ) : null}
 
-      {/* Panggung Interaktif Utama (proporsional & pas dalam 1 layar) */}
+      {/* Panggung Jendela Interaktif Utama */}
       <div
         data-slot="hero-interactive-demo"
-        className="relative z-10 overflow-hidden rounded-[22px] border border-border/85 bg-card shadow-[0_20px_50px_-24px_rgba(20,33,61,0.22)]"
+        className="relative z-10 overflow-hidden rounded-[22px] border border-border/85 bg-card shadow-[0_24px_56px_-26px_rgba(20,33,61,0.24)]"
       >
-        {/* Bar tab atas: 3 chat contoh (bentuk tab kertas, bukan kapsul) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/35 px-3.5 py-2.5 sm:px-4 sm:py-3">
+        {/* Header jendela aplikasi ringkas (membuat preview mobile terasa nyata & rapi) */}
+        <div className="flex items-center justify-between gap-2 border-b border-border/65 bg-card px-3.5 py-2 sm:px-4">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <span className="size-2 rounded-full bg-destructive/60" />
+              <span className="size-2 rounded-full bg-warning" />
+              <span className="size-2 rounded-full bg-success/70" />
+            </span>
+            <span className="text-[11px] font-semibold text-foreground/85">
+              Pacta · Cek permintaan
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-success">
+            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+            {LANDING_COPY.demoBadge} interaktif
+          </span>
+        </div>
+
+        {/* Bar tab: 3 chat contoh */}
+        <div className="flex items-center justify-between gap-2 border-b border-border/65 bg-muted/30 px-3 py-2 sm:px-4 sm:py-2.5">
           <div
             role="tablist"
             aria-label="Pilih contoh chat klien"
-            className="flex flex-wrap items-center gap-1"
+            className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
           >
             {DEMO_CASES.map((item, idx) => {
               const active = idx === selectedIdx;
@@ -168,7 +186,7 @@ export function HeroDemo() {
                   data-slot={`hero-demo-tab-${item.id}`}
                   onClick={() => handleSelect(idx)}
                   className={cn(
-                    "relative min-h-8 rounded-[8px] px-2.5 py-1 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 sm:text-xs",
+                    "relative min-h-8 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 sm:text-xs",
                     active
                       ? "text-primary-foreground"
                       : "text-muted-foreground hover:bg-card hover:text-foreground",
@@ -186,7 +204,7 @@ export function HeroDemo() {
                       className="absolute inset-0 rounded-[8px] bg-primary shadow-xs"
                     />
                   ) : null}
-                  <span className="relative z-10 sm:hidden">
+                  <span className="relative z-10 truncate sm:hidden">
                     {item.shortLabel}
                   </span>
                   <span className="relative z-10 hidden sm:inline">
@@ -196,10 +214,6 @@ export function HeroDemo() {
               );
             })}
           </div>
-
-          <span className="hidden rounded-[6px] bg-accent px-2 py-0.5 text-[10px] font-bold tracking-tight text-primary sm:inline-block">
-            {LANDING_COPY.demoBadge}
-          </span>
         </div>
 
         {/* Isi hasil interaktif */}
@@ -214,28 +228,23 @@ export function HeroDemo() {
               prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -5 }
             }
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="space-y-3 p-3.5 sm:space-y-3.5 sm:p-4.5"
+            className="space-y-2.5 p-3.5 text-left sm:space-y-3 sm:p-4"
           >
             {/* Gelembung chat masuk dari klien */}
             <div className="rounded-[14px] rounded-tl-[4px] border border-border/75 bg-muted/40 px-3.5 py-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[10px] font-semibold text-muted-foreground">
-                  Chat masuk dari klien
-                </p>
-                <span className="rounded-[5px] bg-accent px-1.5 py-0.5 text-[10px] font-bold text-primary sm:hidden">
-                  {LANDING_COPY.demoBadge}
-                </span>
-              </div>
+              <p className="text-[10px] font-semibold text-muted-foreground">
+                Chat masuk dari klien
+              </p>
               <p className="mt-0.5 text-xs font-medium leading-relaxed text-foreground sm:text-sm">
                 {activeCase.chatText}
               </p>
             </div>
 
-            {/* Reaksi Capi + status indeks (tanpa kapsul pill) */}
-            <div className="flex items-center gap-3 rounded-[16px] border border-primary/15 bg-accent/45 px-3 py-2.5 sm:px-3.5">
+            {/* Reaksi Capi + status indeks */}
+            <div className="flex items-center gap-3 rounded-[16px] border border-primary/15 bg-accent/45 px-3 py-2 sm:px-3.5 sm:py-2.5">
               <Capi
                 state={activeCase.capiState}
-                size={64}
+                size={60}
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
@@ -247,7 +256,7 @@ export function HeroDemo() {
                 >
                   {activeCase.verdictLabel}
                 </span>
-                <p className="font-heading text-xs font-bold leading-snug text-foreground sm:text-sm">
+                <p className="font-heading text-[13px] font-semibold leading-snug text-foreground sm:text-sm">
                   “{activeCase.capiLine}”
                 </p>
               </div>
@@ -270,12 +279,12 @@ export function HeroDemo() {
               </Highlighter>
             </div>
 
-            {/* Bar ringkasan biaya + waktu + pagar izin dalam 1 baris padat */}
+            {/* Bar ringkasan biaya + waktu + pagar izin */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-primary/20 bg-accent/55 px-3.5 py-2.5">
               <div className="flex items-baseline gap-2.5">
                 <span
                   className={cn(
-                    "font-heading text-base font-extrabold tabular-nums sm:text-lg",
+                    "font-heading text-base font-bold tabular-nums sm:text-lg",
                     activeCase.costIdr > 0 ? "text-primary" : "text-success",
                   )}
                 >

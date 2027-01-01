@@ -343,10 +343,10 @@ export function ScrollStory() {
   return (
     <section
       id="cara-kerja"
-      className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
+      className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
     >
-      <div className="max-w-2xl space-y-2">
-        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
+      <div className="mx-auto max-w-2xl space-y-2 text-center md:mx-0 md:text-left">
+        <h2 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           {LANDING_COPY.stepsTitle}
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">

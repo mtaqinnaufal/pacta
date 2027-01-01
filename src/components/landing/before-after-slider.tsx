@@ -17,12 +17,12 @@ export function BeforeAfterSlider() {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:justify-between sm:text-left">
         <div className="max-w-2xl space-y-2">
-          <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h2 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             {LANDING_COPY.beforeAfterTitle}
           </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
             {LANDING_COPY.beforeAfterDescription}
           </p>
         </div>
