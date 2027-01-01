@@ -31,7 +31,7 @@ export default function HomePage() {
           data-slot="landing-hero"
           className="relative flex min-h-[calc(100svh-4.5rem)] flex-col justify-between border-b border-border/60"
         >
-          <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-9 px-4 pt-[clamp(4.75rem,12.5svh,7rem)] pb-10 sm:px-6 sm:pt-20 sm:pb-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-8 lg:py-8">
+          <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-9 px-4 pt-[clamp(4.75rem,12.5svh,7rem)] pb-10 sm:px-6 sm:pt-20 sm:pb-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-8 lg:pt-10 lg:pb-14">
             {/* Kolom kiri (mobile: berada di tengah area pandang awal & tetap proporsional dengan pratinjau Capi) */}
             <div className="min-w-0 space-y-5 text-center lg:text-left">
               <h1 className="font-heading text-[clamp(2.2rem,9.2vw,4rem)] leading-[1.04] font-semibold tracking-[-0.03em] text-balance text-foreground">
