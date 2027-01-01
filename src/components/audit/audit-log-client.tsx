@@ -278,7 +278,7 @@ export function AuditLogClient({
                 onClick={() => handleActorChange("ALL")}
                 aria-pressed={actorFilter === "ALL"}
                 className={cn(
-                  "min-h-8 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                  "min-h-8 rounded-[8px] border px-3 py-1 text-xs font-semibold transition-colors",
                   actorFilter === "ALL"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-muted-foreground hover:text-foreground",
@@ -299,7 +299,7 @@ export function AuditLogClient({
                     }
                     aria-pressed={active}
                     className={cn(
-                      "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       meta.badgeClass,
                       actorFilter !== "ALL" && !active
                         ? "opacity-45 hover:opacity-80"

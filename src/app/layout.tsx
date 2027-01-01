@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 
 import { FluidBackground } from "@/components/decor/fluid-background";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { ScrollToTopButton } from "@/components/motion/scroll-to-top";
 import { PAGE_METADATA } from "@/lib/copy/labels";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default function RootLayout({
         <MotionProvider>
           <FluidBackground />
           {children}
+          <ScrollToTopButton />
           <Toaster position="top-right" richColors closeButton />
         </MotionProvider>
       </body>

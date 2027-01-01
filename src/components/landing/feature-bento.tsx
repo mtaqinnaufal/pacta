@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CheckCircle2,
@@ -15,7 +15,6 @@ import {
 import { Highlighter } from "@/components/motion/highlighter";
 import { Reveal } from "@/components/motion/reveal";
 import { SpotlightCard } from "@/components/motion/spotlight-card";
-import { Badge } from "@/components/ui/badge";
 import { LANDING_COPY, TONE_LABELS } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -28,15 +27,42 @@ const MINI_TONE_SNIPPETS: Record<ToneKey, string> = {
   firm: "Sesuai Pasal 3 kontrak yang disepakati, pengerjaan fitur tambahan baru dimulai setelah Change Order disetujui.",
 };
 
+const OVERDUE_TIERS = [
+  {
+    day: "Telat 1–6 hari",
+    label: "Ramah",
+    cls: "bg-accent text-primary",
+  },
+  {
+    day: "Telat 7–13 hari",
+    label: "Profesional",
+    cls: "bg-warning/45 text-warning-foreground",
+  },
+  {
+    day: "Telat 14+ hari",
+    label: "Tegas",
+    cls: "bg-[var(--luar-lembut)] text-destructive",
+  },
+] as const;
+
 export function FeatureBento() {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [tone, setTone] = useState<ToneKey>("warm");
   const [revUsed, setRevUsed] = useState<1 | 2>(2);
+  const [activeTierIdx, setActiveTierIdx] = useState<number>(1);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const id = window.setInterval(() => {
+      setActiveTierIdx((prev) => (prev + 1) % OVERDUE_TIERS.length);
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion]);
 
   return (
     <section
       id="fitur"
-      className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8"
     >
       <div className="max-w-2xl space-y-2">
         <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl">
@@ -66,9 +92,8 @@ export function FeatureBento() {
                 </p>
               </div>
 
-              {/* Mini pratinjau UI Cek permintaan */}
               <div className="space-y-3">
-                <div className="rounded-[16px] rounded-tl-[6px] border border-border/75 bg-muted/35 px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
+                <div className="rounded-[14px] rounded-tl-[4px] border border-border/75 bg-muted/35 px-3.5 py-2.5 text-xs leading-relaxed text-foreground">
                   <span className="block text-[10px] font-semibold text-muted-foreground">
                     Chat klien masuk
                   </span>
@@ -76,7 +101,7 @@ export function FeatureBento() {
                   ya, biar sekalian beres.”
                 </div>
 
-                <div className="space-y-3 rounded-[18px] border border-border/80 bg-muted/25 p-4">
+                <div className="space-y-3 rounded-[16px] border border-border/80 bg-muted/25 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                       <FileText
@@ -85,12 +110,9 @@ export function FeatureBento() {
                       />
                       Kontrak terkunci · Pasal 3
                     </span>
-                    <Badge
-                      variant="outline"
-                      className="border-destructive/35 bg-[var(--luar-lembut)] text-[10px] text-destructive"
-                    >
+                    <span className="rounded-[6px] bg-[var(--luar-lembut)] px-2 py-0.5 text-[10px] font-bold text-destructive">
                       Fitur baru, bisa ditagih
-                    </Badge>
+                    </span>
                   </div>
 
                   <Highlighter active block className="text-xs leading-relaxed">
@@ -114,7 +136,7 @@ export function FeatureBento() {
 
         {/* Kolom kanan: Jatah revisi + 3 nada bahasa */}
         <div className="grid gap-4 lg:col-span-5">
-          {/* Jatah revisi */}
+          {/* Jatah revisi (tanpa kapsul pill) */}
           <Reveal delay={0.05}>
             <SpotlightCard>
               <div className="space-y-4 p-5">
@@ -131,19 +153,29 @@ export function FeatureBento() {
                   <button
                     type="button"
                     onClick={() => setRevUsed((prev) => (prev === 2 ? 1 : 2))}
-                    className="shrink-0 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                    className="shrink-0 rounded-[8px] border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
                   >
                     Ubah contoh
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-[16px] border border-border/80 bg-muted/25 px-4 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border/80 bg-muted/25 px-4 py-3">
                   <div className="flex items-center gap-2">
                     {[1, 2].map((dot) => {
                       const filled = dot <= revUsed;
                       return (
-                        <span
+                        <motion.span
                           key={dot}
+                          animate={
+                            prefersReducedMotion
+                              ? undefined
+                              : { scale: filled ? 1 : 0.85 }
+                          }
+                          transition={{
+                            type: "spring",
+                            stiffness: 360,
+                            damping: 22,
+                          }}
                           className={cn(
                             "size-3.5 rounded-full transition-colors",
                             filled
@@ -160,23 +192,25 @@ export function FeatureBento() {
                       {revUsed} dari 2 terpakai
                     </span>
                   </div>
-                  <Badge
-                    variant="outline"
+
+                  {/* Tag indeks datar (menggantikan kapsul AI-slop) */}
+                  <span
+                    data-slot="bento-revision-status"
                     className={cn(
-                      "text-[11px] font-semibold",
+                      "inline-flex items-center gap-1.5 rounded-[6px] px-2 py-0.5 text-[11px] font-bold tracking-[-0.01em]",
                       revUsed === 2
-                        ? "border-destructive/35 bg-[var(--luar-lembut)] text-destructive"
-                        : "border-primary/30 bg-accent text-primary",
+                        ? "bg-[var(--luar-lembut)] text-destructive"
+                        : "bg-accent text-primary",
                     )}
                   >
                     {revUsed === 2 ? "Jatah habis" : "Sisa 1"}
-                  </Badge>
+                  </span>
                 </div>
               </div>
             </SpotlightCard>
           </Reveal>
 
-          {/* 3 nada bahasa */}
+          {/* 3 nada bahasa dengan indikator geser layoutId */}
           <Reveal delay={0.1}>
             <SpotlightCard>
               <div className="space-y-3 p-5">
@@ -193,7 +227,7 @@ export function FeatureBento() {
                 <div
                   role="group"
                   aria-label="Coba 3 gaya bahasa"
-                  className="grid grid-cols-3 gap-1 rounded-[12px] border border-border/80 bg-muted/40 p-1"
+                  className="grid grid-cols-3 gap-1 rounded-[10px] border border-border/80 bg-muted/40 p-1"
                 >
                   {(["warm", "professional", "firm"] as const).map((key) => {
                     const active = tone === key;
@@ -204,19 +238,37 @@ export function FeatureBento() {
                         aria-pressed={active}
                         onClick={() => setTone(key)}
                         className={cn(
-                          "min-h-8 rounded-[9px] px-2 text-xs font-semibold transition-colors",
+                          "relative min-h-8 rounded-[7px] px-2 text-xs font-semibold transition-colors",
                           active
-                            ? "bg-card text-primary shadow-xs"
+                            ? "text-primary"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >
-                        {TONE_LABELS[key].label}
+                        {active ? (
+                          <motion.span
+                            layoutId="bento-tone-pill"
+                            aria-hidden="true"
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0 }
+                                : {
+                                    type: "spring",
+                                    stiffness: 380,
+                                    damping: 30,
+                                  }
+                            }
+                            className="absolute inset-0 rounded-[7px] bg-card shadow-xs"
+                          />
+                        ) : null}
+                        <span className="relative z-10">
+                          {TONE_LABELS[key].label}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="min-h-[68px] rounded-[14px] border border-border/75 bg-muted/20 p-3 text-xs leading-relaxed text-foreground/90">
+                <div className="min-h-[68px] rounded-[12px] border border-border/75 bg-muted/20 p-3 text-xs leading-relaxed text-foreground/90">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.p
                       key={tone}
@@ -256,42 +308,41 @@ export function FeatureBento() {
                 </p>
               </div>
               <div className="space-y-2">
-                {[
-                  {
-                    day: "Telat 1–6 hari",
-                    label: "Ramah",
-                    cls: "border-primary/25 bg-accent/55 text-primary",
-                  },
-                  {
-                    day: "Telat 7–13 hari",
-                    label: "Profesional",
-                    cls: "border-warning/75 bg-warning/35 text-warning-foreground",
-                  },
-                  {
-                    day: "Telat 14+ hari",
-                    label: "Tegas",
-                    cls: "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
-                  },
-                ].map((tier) => (
-                  <div
-                    key={tier.day}
-                    className="flex items-center justify-between rounded-[12px] border border-border/75 bg-muted/20 px-3 py-2 text-xs"
-                  >
-                    <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                      <Clock
-                        className="size-3.5 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      {tier.day}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={cn("text-[10px] font-semibold", tier.cls)}
+                {OVERDUE_TIERS.map((tier, idx) => {
+                  const isHighlighted = idx === activeTierIdx;
+                  return (
+                    <div
+                      key={tier.day}
+                      className={cn(
+                        "flex items-center justify-between rounded-[10px] border px-3 py-2 text-xs transition-colors duration-200",
+                        isHighlighted
+                          ? "border-primary/35 bg-card shadow-xs"
+                          : "border-border/70 bg-muted/20",
+                      )}
                     >
-                      {tier.label}
-                    </Badge>
-                  </div>
-                ))}
+                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Clock
+                          className={cn(
+                            "size-3.5 transition-colors",
+                            isHighlighted
+                              ? "text-primary"
+                              : "text-muted-foreground",
+                          )}
+                          aria-hidden="true"
+                        />
+                        {tier.day}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-[6px] px-2 py-0.5 text-[10px] font-bold",
+                          tier.cls,
+                        )}
+                      >
+                        {tier.label}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </SpotlightCard>
@@ -309,7 +360,7 @@ export function FeatureBento() {
                   unduh PDF, dan bayar.
                 </p>
               </div>
-              <div className="space-y-2.5 rounded-[16px] border border-border/80 bg-muted/25 p-3.5 text-xs">
+              <div className="space-y-2.5 rounded-[14px] border border-border/80 bg-muted/25 p-3.5 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                     <Smartphone
@@ -318,23 +369,24 @@ export function FeatureBento() {
                     />
                     CO-2027-001
                   </span>
-                  <Badge
-                    variant="outline"
-                    className="border-success/35 bg-success/10 text-[10px] text-success"
-                  >
+                  <span className="inline-flex items-center gap-1 rounded-[6px] bg-success/12 px-2 py-0.5 text-[10px] font-bold text-success">
                     <CheckCircle2 className="size-3" aria-hidden="true" />
                     Lunas
-                  </Badge>
+                  </span>
                 </div>
-                <div className="flex items-center justify-between rounded-[10px] bg-card px-3 py-2">
-                  <span className="text-muted-foreground">1. Setujui tambahan</span>
+                <div className="flex items-center justify-between rounded-[9px] bg-card px-3 py-2">
+                  <span className="text-muted-foreground">
+                    1. Setujui tambahan
+                  </span>
                   <CheckCircle2
                     className="size-3.5 text-success"
                     aria-hidden="true"
                   />
                 </div>
-                <div className="flex items-center justify-between rounded-[10px] bg-card px-3 py-2">
-                  <span className="text-muted-foreground">2. Bayar tagihan</span>
+                <div className="flex items-center justify-between rounded-[9px] bg-card px-3 py-2">
+                  <span className="text-muted-foreground">
+                    2. Bayar tagihan
+                  </span>
                   <CheckCircle2
                     className="size-3.5 text-success"
                     aria-hidden="true"
@@ -357,7 +409,7 @@ export function FeatureBento() {
                   bukti kerja sama.
                 </p>
               </div>
-              <ul className="space-y-2 text-xs">
+              <ul className="relative space-y-2 pl-2 text-xs before:absolute before:bottom-3 before:left-[19px] before:top-3 before:w-px before:bg-border">
                 {[
                   {
                     actor: "Capi",
@@ -377,11 +429,11 @@ export function FeatureBento() {
                 ].map((entry) => (
                   <li
                     key={entry.actor}
-                    className="flex items-center gap-2.5 rounded-[12px] border border-border/75 bg-muted/20 px-3 py-2"
+                    className="relative flex items-center gap-2.5 rounded-[10px] border border-border/75 bg-muted/20 px-3 py-2"
                   >
                     <span
                       className={cn(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                        "relative z-10 inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-bold",
                         entry.tone,
                       )}
                       aria-hidden="true"

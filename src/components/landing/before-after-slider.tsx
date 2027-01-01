@@ -16,7 +16,7 @@ export function BeforeAfterSlider() {
   const showWithPactaDominant = split >= 50;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl space-y-2">
           <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -27,17 +27,17 @@ export function BeforeAfterSlider() {
           </p>
         </div>
 
-        {/* Tombol cepat untuk aksesibilitas & mobile */}
+        {/* Tombol cepat untuk aksesibilitas & mobile (tab kotak lembut, bukan kapsul) */}
         <div
           role="group"
           aria-label="Pilih sisi perbandingan"
-          className="flex w-fit items-center gap-1 rounded-full border border-border/80 bg-card p-1"
+          className="flex w-fit items-center gap-1 rounded-[10px] border border-border/80 bg-card p-1"
         >
           <button
             type="button"
             onClick={() => setSplit(15)}
             className={cn(
-              "min-h-8 rounded-full px-3 text-xs font-semibold transition-colors",
+              "min-h-8 rounded-[7px] px-3 text-xs font-semibold transition-colors",
               !showWithPactaDominant
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
@@ -49,7 +49,7 @@ export function BeforeAfterSlider() {
             type="button"
             onClick={() => setSplit(85)}
             className={cn(
-              "min-h-8 rounded-full px-3 text-xs font-semibold transition-colors",
+              "min-h-8 rounded-[7px] px-3 text-xs font-semibold transition-colors",
               showWithPactaDominant
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
