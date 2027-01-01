@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Scale } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { Capi } from "@/components/mascot/capi";
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BRAND } from "@/lib/copy/labels";
@@ -15,9 +16,7 @@ export default function NotFound() {
             href="/"
             className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-4" aria-hidden="true" />
-            </span>
+            <PactaLogoMark size={34} />
             <span
               translate="no"
               className="font-heading text-base font-bold tracking-tight"

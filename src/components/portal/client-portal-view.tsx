@@ -6,9 +6,10 @@ import {
   FlaskConical,
   ListChecks,
   LockKeyhole,
-  Scale,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import { PactaLogoMark } from "@/components/mascot/pacta-logo";
 
 import { PortalChangeOrders } from "@/components/portal/portal-change-orders";
 import { PortalChangeRequestForm } from "@/components/portal/portal-change-request-form";
@@ -282,9 +283,7 @@ export function ClientPortalView({
       <header className="glass-scrolled sticky top-0 z-30 border-b border-border/70">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:flex-nowrap sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <Scale className="size-4.5" aria-hidden="true" />
-            </span>
+            <PactaLogoMark size={36} />
             <div className="min-w-0">
               <p
                 translate="no"
