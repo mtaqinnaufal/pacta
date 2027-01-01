@@ -220,6 +220,16 @@ export const LANDING_COPY = {
     },
   ],
   valuesTitle: "Biar kerjaanmu dihargai sesuai kesepakatan",
+  bentoTitle: "Alat kerja yang langsung kelihatan gunanya",
+  bentoDescription:
+    "Semua fitur utama Pacta dirancang agar kamu cepat melihat patokan kontrak, menghitung biaya, dan mengirim balasan tanpa sungkan.",
+  beforeAfterTitle: "Geser untuk lihat bedanya",
+  beforeAfterDescription:
+    "Bandingkan alur kerja freelancer saat menanggapi permintaan tambahan dan tagihan telat tanpa Pacta vs dengan Pacta.",
+  finalCtaTitle: "Coba langsung dengan 3 proyek contoh",
+  finalCtaDescription:
+    "Tanpa perlu mendaftar atau memasukkan kartu. Semua data contoh, memakai pembayaran uji coba, dan bisa diulang dari awal kapan saja.",
+  demoBadge: "Contoh",
   values: [
     {
       title: "Kerjaan tambahan jelas hitungannya",
