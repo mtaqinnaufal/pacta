@@ -29,10 +29,8 @@ import { toast } from "sonner";
 
 import { ScopeAuditPanel } from "@/components/agent/scope-audit-panel";
 
-import {
-  ContractStatusBadge,
-  getRevisionQuotaMeta,
-} from "@/components/projects/contract-status-badge";
+import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
+import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,7 +40,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AUDIT_COPY,
@@ -58,7 +55,6 @@ import {
   formatDateWIB,
   formatRupiah,
 } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type {
   ChangeOrder,
   ChangeOrderStatus,
@@ -223,10 +219,6 @@ export function ProjectDetailView({
 }: ProjectDetailViewProps) {
   const [copiedPortal, setCopiedPortal] = useState(false);
 
-  const quota = getRevisionQuotaMeta(
-    activeContract?.revisions_used,
-    activeContract?.revision_limit,
-  );
   const hasPortalActivity = changeOrders.length > 0 || invoices.length > 0;
   const isBaselineLocked = activeContract?.status === "ACTIVE_BASELINE";
   const hasPendingAddendum = project.pending_addendum_value_idr > 0;
@@ -403,49 +395,11 @@ export function ProjectDetailView({
               Jatah revisi
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p
-                className={cn(
-                  "font-heading text-xl font-semibold tabular-nums",
-                  quota.isExhausted
-                    ? "text-destructive"
-                    : quota.isNearLimit
-                      ? "text-warning-foreground"
-                      : "text-foreground",
-                )}
-              >
-                {quota.label}
-              </p>
-              {quota.isExhausted ? (
-                <Badge variant="destructive" className="h-5 text-[10px]">
-                  <AlertTriangle className="size-3" aria-hidden="true" />
-                  Jatah habis
-                </Badge>
-              ) : quota.limit !== null ? (
-                <span className="text-[11px] text-muted-foreground">
-                  Sisa {Math.max(0, quota.limit - quota.used)}
-                </span>
-              ) : null}
-            </div>
-            {quota.limit !== null ? (
-              <Progress
-                value={quota.percent}
-                aria-label={`Jatah revisi ${quota.used} dari ${quota.limit}`}
-                className={cn(
-                  "h-2 bg-muted",
-                  quota.isExhausted
-                    ? "[&>[data-slot=progress-indicator]]:bg-destructive"
-                    : quota.isNearLimit
-                      ? "[&>[data-slot=progress-indicator]]:bg-warning"
-                      : "[&>[data-slot=progress-indicator]]:bg-primary",
-                )}
-              />
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Batas revisi belum ditentukan
-              </p>
-            )}
+          <CardContent className="pt-1">
+            <RevisionDotMeter
+              used={activeContract?.revisions_used}
+              limit={activeContract?.revision_limit}
+            />
           </CardContent>
         </Card>
 

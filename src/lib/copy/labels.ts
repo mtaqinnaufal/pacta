@@ -545,6 +545,9 @@ export const DASHBOARD_COPY = {
 } as const;
 
 export const WIZARD_COPY = {
+  stepInfo: "Info proyek",
+  stepContract: "Kontrak",
+  stepVerify: "Periksa hasil",
   analyzingMessages: [
     "Membaca dokumenmu",
     "Mencari hasil kerja yang dijanjikan",
@@ -716,6 +719,28 @@ const AUDIT_PROSE_REPLACEMENTS: ReadonlyArray<[RegExp, string]> = [
   [/\bIN_SCOPE\b/g, "sudah termasuk kontrak"],
   [/\s*\(revisions_remaining\)/gi, ""],
   [/\brevisions_remaining\b/gi, "sisa jatah revisi"],
+  [
+    /Tool\s+query_project_contract_baseline\s+berhasil\s+dieksekusi\s*\([^)]*\)\.?/gi,
+    "Capi membuka kontrak terkunci proyek.",
+  ],
+  [
+    /Tool\s+get_revision_and_change_history\s+berhasil\s+dieksekusi\s*\([^)]*\)\.?/gi,
+    "Capi memeriksa sisa jatah revisi dan riwayat tambahan kerja.",
+  ],
+  [
+    /Tool\s+calculate_change_order_quote\s+berhasil\s+dieksekusi\s*\([^)]*\)\.?/gi,
+    "Capi menghitung biaya tambahan dan pergeseran tenggat dari tarif kontrak.",
+  ],
+  [
+    /Tool\s+pause_for_human_approval\s+berhasil\s+dieksekusi\s*\([^)]*\)\.?/gi,
+    "Capi menyiapkan usulan dan menahannya di Perlu disetujui.",
+  ],
+  [/\bditandai\s+PAID\b/g, "ditandai lunas"],
+  [/\bSUCCESS\b/g, "berhasil"],
+  [/\bFAILED\b/g, "gagal"],
+  [/\bkontrak terkunci\s+kontrak\b/gi, "Kontrak"],
+  [/\bAgen\s+/g, "Capi "],
+  [/\bPengguna\s+/g, "Kamu "],
   [/\bChange\s+Order\b/gi, "tambahan kerja"],
   [/\bscope\s+creep\b/gi, "kerjaan tambahan di luar kontrak"],
   [/\bACTIVE_BASELINE\b/g, "kontrak terkunci"],

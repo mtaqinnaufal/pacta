@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -19,6 +20,7 @@ import {
 import { toast } from "sonner";
 
 import { ClauseVerificationEditor } from "@/components/contracts/clause-verification-editor";
+import { CapiThinking } from "@/components/mascot/capi-thinking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +35,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { WIZARD_COPY, humanizeApiError } from "@/lib/copy/labels";
+import {
+  CAPI_THINKING_COPY,
+  WIZARD_COPY,
+  humanizeApiError,
+} from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import {
   createProjectSchema,
@@ -45,7 +51,7 @@ const MAX_PDF_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MIN_TEXT_LENGTH = 50;
 
 type InputMode = "pdf" | "text";
-type WizardStep = "input" | "verify";
+type WizardStep = "info" | "contract" | "verify";
 
 interface ParseApiResponse {
   contract_id?: string;
@@ -98,7 +104,7 @@ function validateClientPdfFile(file: File): WizardErrorState | null {
     return {
       code: "INVALID_FILE_TYPE",
       message:
-        "Format berkas tidak didukung. Unggah berkas PDF (.pdf) dengan tipe application/pdf, atau pindah ke tab Tempel Teks Kontrak.",
+        "Format berkas tidak didukung. Unggah berkas PDF (.pdf), atau pindah ke tab Tempel teks kontrak.",
       suggestPasteTab: true,
     };
   }
@@ -107,7 +113,7 @@ function validateClientPdfFile(file: File): WizardErrorState | null {
     return {
       code: "INVALID_FILE_TYPE",
       message:
-        "Berkas PDF kosong (0 byte). Pilih berkas PDF kontrak lain atau gunakan tab Tempel Teks Kontrak.",
+        "Berkas PDF kosong (0 byte). Pilih berkas PDF lain atau gunakan tab Tempel teks kontrak.",
       suggestPasteTab: true,
     };
   }
@@ -115,7 +121,7 @@ function validateClientPdfFile(file: File): WizardErrorState | null {
   if (file.size > MAX_PDF_SIZE_BYTES) {
     return {
       code: "FILE_TOO_LARGE",
-      message: `Ukuran berkas (${formatFileSize(file.size)}) melebihi batas maksimal 5 MB. Kompres berkas PDF Anda atau gunakan tab Tempel Teks Kontrak.`,
+      message: `Ukuran berkas (${formatFileSize(file.size)}) melebihi batas 5 MB. Kompres PDF atau gunakan tab Tempel teks kontrak.`,
       suggestPasteTab: true,
     };
   }
@@ -123,7 +129,10 @@ function validateClientPdfFile(file: File): WizardErrorState | null {
   return null;
 }
 
-function snapshotsEqual(a: ProjectSnapshot | null, b: ProjectSnapshot): boolean {
+function snapshotsEqual(
+  a: ProjectSnapshot | null,
+  b: ProjectSnapshot,
+): boolean {
   if (!a) return false;
   return (
     a.name === b.name &&
@@ -140,45 +149,29 @@ export function NewProjectWizard({
   defaultHourlyRateIdr: number | null;
 }) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const prefersReducedMotion = Boolean(useReducedMotion());
 
-  const [step, setStep] = useState<WizardStep>("input");
+  const [step, setStep] = useState<WizardStep>("info");
   const [inputMode, setInputMode] = useState<InputMode>("pdf");
 
-  // Form Proyek
   const [projectName, setProjectName] = useState("");
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [baseValue, setBaseValue] = useState("");
   const [deadlineDate, setDeadlineDate] = useState("");
 
-  // Simpan ID proyek agar retry / pindah tab tidak pernah menduplikasi proyek.
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
   const [createdSnapshot, setCreatedSnapshot] =
     useState<ProjectSnapshot | null>(null);
 
-  // Input Kontrak
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [rawTextInput, setRawTextInput] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
 
-  // Status Analisis (tak tentu dengan kalimat bergantian, tanpa centang palsu)
   const [analyzing, setAnalyzing] = useState(false);
-  const [analyzingMsgIdx, setAnalyzingMsgIdx] = useState(0);
   const [errorState, setErrorState] = useState<WizardErrorState | null>(null);
   const [parseResult, setParseResult] = useState<ParseSuccessData | null>(null);
-
-  useEffect(() => {
-    if (!analyzing) return;
-    const intervalId = window.setInterval(() => {
-      setAnalyzingMsgIdx(
-        (prev) => (prev + 1) % WIZARD_COPY.analyzingMessages.length,
-      );
-    }, 2600);
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [analyzing]);
 
   function handleFileSelection(file: File | null) {
     setErrorState(null);
@@ -236,7 +229,7 @@ export function NewProjectWizard({
     const rawValue = baseValue.trim();
     if (rawValue === "" || !/^\d+$/.test(rawValue)) {
       setErrorState({
-        message: "Nilai kontrak awal (IDR) wajib diisi dengan angka bulat positif.",
+        message: "Nilai kontrak awal (IDR) wajib diisi angka bulat positif.",
       });
       return null;
     }
@@ -254,7 +247,7 @@ export function NewProjectWizard({
       setErrorState({
         message:
           parsed.error.issues[0]?.message ??
-          "Periksa kembali kelengkapan data proyek.",
+          "Periksa kembali kelengkapan info proyek.",
       });
       return null;
     }
@@ -268,19 +261,31 @@ export function NewProjectWizard({
     };
   }
 
+  function handleContinueToContract(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorState(null);
+    const valid = validateProjectForm();
+    if (!valid) return;
+    setStep("contract");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function runAnalyze() {
     if (analyzing) return;
     setErrorState(null);
 
     const projectPayload = validateProjectForm();
-    if (!projectPayload) return;
+    if (!projectPayload) {
+      setStep("info");
+      return;
+    }
 
     if (inputMode === "pdf") {
       if (!selectedFile) {
         setErrorState({
           code: "INVALID_FILE_TYPE",
           message:
-            "Pilih berkas PDF kontrak (maks. 5 MB) terlebih dahulu, atau pindah ke tab Tempel Teks Kontrak.",
+            "Pilih berkas PDF kontrak (maks. 5 MB) dulu, atau pindah ke tab Tempel teks kontrak.",
           suggestPasteTab: true,
         });
         return;
@@ -295,13 +300,12 @@ export function NewProjectWizard({
       if (trimmedText.length < MIN_TEXT_LENGTH) {
         setErrorState({
           code: "TEXT_TOO_SHORT",
-          message: `Teks kontrak terlalu pendek (${trimmedText.length} karakter). Minimal ${MIN_TEXT_LENGTH} karakter agar pasal dapat dianalisis dengan akurat.`,
+          message: `Teks kontrak terlalu pendek (${trimmedText.length} karakter). Minimal ${MIN_TEXT_LENGTH} karakter agar pasalnya bisa dibaca dengan baik.`,
         });
         return;
       }
     }
 
-    setAnalyzingMsgIdx(0);
     setAnalyzing(true);
 
     try {
@@ -324,7 +328,10 @@ export function NewProjectWizard({
 
         if (!projectResponse.ok || !projectData?.project?.id) {
           throw new Error(
-            projectData?.error ?? "Gagal membuat proyek baru. Silakan coba lagi.",
+            humanizeApiError(
+              projectData?.error,
+              "Belum bisa membuat proyek baru. Coba sekali lagi.",
+            ),
           );
         }
 
@@ -395,11 +402,15 @@ export function NewProjectWizard({
         return;
       }
 
-      if (!data?.contract_id || !data.parsed || typeof data.raw_text !== "string") {
+      if (
+        !data?.contract_id ||
+        !data.parsed ||
+        typeof data.raw_text !== "string"
+      ) {
         setErrorState({
           code: "AI_PARSE_FAILED",
           message:
-            "Respons analisis kontrak tidak lengkap. Silakan coba analisis ulang.",
+            "Hasil bacaan kontrak belum lengkap. Coba baca ulang sebentar ya.",
           retryable: true,
         });
         return;
@@ -433,11 +444,10 @@ export function NewProjectWizard({
       });
     } finally {
       setAnalyzing(false);
-      setAnalyzingMsgIdx(0);
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleContractSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void runAnalyze();
   }
@@ -448,7 +458,7 @@ export function NewProjectWizard({
 
   if (step === "verify" && parseResult && createdProjectId) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <WizardStepIndicator current="verify" />
         <ClauseVerificationEditor
           projectId={createdProjectId}
@@ -461,7 +471,7 @@ export function NewProjectWizard({
           suggestedHourlyRateIdr={parseResult.suggestedHourlyRateIdr}
           revisionLimitMissing={parseResult.revisionLimitMissing}
           onBack={() => {
-            setStep("input");
+            setStep("contract");
             setErrorState(null);
           }}
         />
@@ -471,470 +481,528 @@ export function NewProjectWizard({
 
   return (
     <div className="space-y-5">
-      <WizardStepIndicator current="input" />
+      <WizardStepIndicator current={step} />
 
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        {/* Kartu 1: Informasi Proyek */}
-        <Card className="border border-border/80 ring-0">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <FolderPlus className="size-4 text-primary" aria-hidden="true" />
-                <CardTitle className="font-heading text-base font-semibold">
-                  Informasi Proyek
-                </CardTitle>
-              </div>
-              {createdProjectId ? (
-                <Badge
-                  variant="outline"
-                  className="border-success/35 bg-success/10 text-[11px] text-success"
-                >
-                  <CheckCircle2 className="size-3" aria-hidden="true" />
-                  Draf proyek tersimpan
-                </Badge>
-              ) : null}
-            </div>
-            <CardDescription>
-              Lengkapi identitas proyek dan klien sebelum mengunggah atau
-              menempel isi kontrak.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="project-name">Nama proyek *</Label>
-              <Input
-                id="project-name"
-                name="name"
-                placeholder="Contoh: Redesign Website PT Sinar Karya"
-                maxLength={160}
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                disabled={analyzing}
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="client-name">Nama klien *</Label>
-              <Input
-                id="client-name"
-                name="client_name"
-                placeholder="Contoh: PT Sinar Karya Digital"
-                maxLength={160}
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                disabled={analyzing}
-                required
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="client-email">Email klien</Label>
-              <Input
-                id="client-email"
-                name="client_email"
-                type="email"
-                placeholder="klien@perusahaan.id"
-                maxLength={254}
-                value={clientEmail}
-                onChange={(e) => setClientEmail(e.target.value)}
-                disabled={analyzing}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="base-value">Nilai kontrak awal (IDR) *</Label>
-              <Input
-                id="base-value"
-                name="base_value_idr"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={100000}
-                placeholder="Contoh: 18000000"
-                value={baseValue}
-                onChange={(e) => setBaseValue(e.target.value)}
-                disabled={analyzing}
-                required
-              />
-              {baseValueNumber !== null ? (
-                <p className="text-[11px] font-medium text-muted-foreground tabular-nums">
-                  {formatRupiah(baseValueNumber)}
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">
-                  Masukkan angka bulat dalam Rupiah tanpa titik atau koma.
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="deadline-date">Tanggal tenggat</Label>
-              <Input
-                id="deadline-date"
-                name="deadline_date"
-                type="date"
-                value={deadlineDate}
-                onChange={(e) => setDeadlineDate(e.target.value)}
-                disabled={analyzing}
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Opsional, format YYYY-MM-DD (zona waktu WIB).
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Kartu 2: Input Kontrak (PDF atau Paste Text) */}
-        <Card className="border border-border/80 ring-0">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <FileText className="size-4 text-primary" aria-hidden="true" />
-              <CardTitle className="font-heading text-base font-semibold">
-                Dokumen kontrak
-              </CardTitle>
-            </div>
-            <CardDescription>
-              Unggah berkas PDF berbasis teks (maks. 5&nbsp;MB) atau tempel isi
-              kontrak langsung.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Tabs
-              value={inputMode}
-              onValueChange={(value) => {
-                setInputMode(value as InputMode);
-                setErrorState(null);
-              }}
-              className="gap-4"
-            >
-              <TabsList className="grid h-auto w-full grid-cols-2 p-1">
-                <TabsTrigger
-                  value="pdf"
-                  disabled={analyzing}
-                  className="h-8 text-xs sm:text-sm"
-                >
-                  <FileUp className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Unggah PDF</span>
-                </TabsTrigger>
-                <TabsTrigger
-                  value="text"
-                  disabled={analyzing}
-                  className="h-8 text-xs sm:text-sm"
-                >
-                  <ClipboardPaste
-                    className="size-3.5 shrink-0"
+      {/* Tahap 1: Info proyek */}
+      {step === "info" ? (
+        <form onSubmit={handleContinueToContract} noValidate>
+          <Card className="border border-border/80 ring-0">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <FolderPlus
+                    className="size-4 text-primary"
                     aria-hidden="true"
                   />
-                  <span className="truncate">Tempel Teks Kontrak</span>
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="pdf" className="space-y-3">
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (!analyzing) setIsDragging(true);
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={handleDrop}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-                    isDragging
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-muted/25 hover:border-primary/50",
-                  )}
-                >
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                    <FileUp className="size-5" aria-hidden="true" />
-                  </span>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-foreground">
-                      Seret berkas PDF ke sini atau pilih dari perangkat
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Format .pdf (MIME application/pdf) · Maks. 5 MB · Minimal
-                      50 karakter teks terbaca.
-                    </p>
-                  </div>
-                  <input
-                    ref={fileInputRef}
-                    id="contract-pdf-input"
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    className="sr-only"
-                    onChange={(e) =>
-                      handleFileSelection(e.target.files?.[0] ?? null)
-                    }
-                    disabled={analyzing}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={analyzing}
-                  >
-                    Pilih Berkas PDF
-                  </Button>
+                  <CardTitle className="font-heading text-base font-bold">
+                    {WIZARD_COPY.stepInfo}
+                  </CardTitle>
                 </div>
-
-                {selectedFile ? (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-success/35 bg-success/10 px-3.5 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <FileText
-                        className="size-4 shrink-0 text-success"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-foreground">
-                          {selectedFile.name}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {formatFileSize(selectedFile.size)} · Siap dianalisis
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label="Hapus berkas terpilih"
-                      onClick={() => {
-                        setSelectedFile(null);
-                        if (fileInputRef.current) {
-                          fileInputRef.current.value = "";
-                        }
-                      }}
-                      disabled={analyzing}
-                    >
-                      <X className="size-3.5" aria-hidden="true" />
-                    </Button>
-                  </div>
+                {createdProjectId ? (
+                  <Badge
+                    variant="outline"
+                    className="border-success/35 bg-success/10 text-[11px] text-success"
+                  >
+                    <CheckCircle2 className="size-3" aria-hidden="true" />
+                    Draf tersimpan
+                  </Badge>
                 ) : null}
-              </TabsContent>
+              </div>
+              <CardDescription className="text-xs">
+                Isi nama proyek, klien, nilai kontrak awal, dan tenggatnya.
+              </CardDescription>
+            </CardHeader>
 
-              <TabsContent value="text" className="space-y-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <Label htmlFor="raw-contract-text">Isi teks kontrak</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleLoadSampleContract}
-                    disabled={loadingSample || analyzing}
-                    className="h-8 w-fit text-xs"
-                  >
-                    {loadingSample ? (
-                      <Loader2
-                        className="size-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Sparkles className="size-3.5" aria-hidden="true" />
-                    )}
-                    Muat contoh kontrak
-                  </Button>
-                </div>
-                <Textarea
-                  id="raw-contract-text"
-                  rows={12}
-                  placeholder="Tempel isi kontrak, daftar hasil kerja, yang tidak termasuk, aturan revisi, dan jadwal pembayaran di sini…"
-                  value={rawTextInput}
-                  onChange={(e) => setRawTextInput(e.target.value)}
-                  disabled={analyzing}
-                  className="max-h-96 min-h-48 overflow-y-auto text-xs leading-relaxed"
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="project-name">Nama proyek *</Label>
+                <Input
+                  id="project-name"
+                  name="name"
+                  placeholder="Contoh: Redesign Website PT Sinar Karya"
+                  maxLength={160}
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  required
                 />
-                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                  <span
-                    className={cn(
-                      rawTextInput.trim().length > 0 &&
-                        rawTextInput.trim().length < MIN_TEXT_LENGTH
-                        ? "text-warning-foreground"
-                        : "",
-                    )}
-                  >
-                    {rawTextInput.trim().length.toLocaleString("id-ID")} karakter
-                    (minimal {MIN_TEXT_LENGTH})
-                  </span>
-                  {rawTextInput.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setRawTextInput("")}
-                      disabled={analyzing}
-                      className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    >
-                      Bersihkan teks
-                    </button>
-                  ) : null}
-                </div>
-              </TabsContent>
-            </Tabs>
+              </div>
 
-            {/* Alert Galat Backend / Validasi */}
-            {errorState ? (
-              <div
-                role="alert"
-                className={cn(
-                  "space-y-3 rounded-lg border px-4 py-3 text-sm",
-                  errorState.code === "SCANNED_PDF_DETECTED"
-                    ? "border-warning/45 bg-warning/15 text-warning-foreground"
-                    : "border-destructive/30 bg-destructive/10 text-destructive",
+              <div className="space-y-1.5">
+                <Label htmlFor="client-name">Nama klien *</Label>
+                <Input
+                  id="client-name"
+                  name="client_name"
+                  placeholder="Contoh: PT Sinar Karya Digital"
+                  maxLength={160}
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="client-email">Email klien</Label>
+                <Input
+                  id="client-email"
+                  name="client_email"
+                  type="email"
+                  placeholder="klien@perusahaan.id"
+                  maxLength={254}
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="base-value">Nilai kontrak awal (IDR) *</Label>
+                <Input
+                  id="base-value"
+                  name="base_value_idr"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={100000}
+                  placeholder="Contoh: 18000000"
+                  value={baseValue}
+                  onChange={(e) => setBaseValue(e.target.value)}
+                  required
+                />
+                {baseValueNumber !== null ? (
+                  <p className="text-[11px] font-semibold text-primary tabular-nums">
+                    {formatRupiah(baseValueNumber)}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    Angka bulat dalam Rupiah tanpa titik atau koma.
+                  </p>
                 )}
-              >
-                <div className="flex items-start gap-2.5">
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="deadline-date">Tanggal tenggat</Label>
+                <Input
+                  id="deadline-date"
+                  name="deadline_date"
+                  type="date"
+                  value={deadlineDate}
+                  onChange={(e) => setDeadlineDate(e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Opsional (zona waktu WIB).
+                </p>
+              </div>
+
+              {errorState ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-[14px] border border-destructive/35 bg-[var(--luar-lembut)] px-3.5 py-2.5 text-xs text-destructive sm:col-span-2"
+                >
                   <AlertTriangle
                     className="mt-0.5 size-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <div className="min-w-0 space-y-1">
-                    {errorState.code ? (
-                      <p className="text-[11px] font-semibold tracking-wide uppercase">
-                        {errorState.code === "SCANNED_PDF_DETECTED"
-                          ? "PDF Pindaian Terdeteksi"
-                          : errorState.code === "INVALID_FILE_TYPE"
-                            ? "Format Berkas Tidak Valid"
-                            : errorState.code === "FILE_TOO_LARGE"
-                              ? "Ukuran Berkas Melebihi Batas"
-                              : errorState.code === "TEXT_TOO_SHORT"
-                                ? "Teks Kontrak Terlalu Pendek"
-                                : errorState.code === "AI_PARSE_TIMEOUT"
-                                  ? "Waktu Analisis Habis"
-                                  : "Analisis Gagal"}
+                  <p>{errorState.message}</p>
+                </div>
+              ) : null}
+            </CardContent>
+
+            <CardFooter className="flex flex-col-reverse gap-3 border-t border-border/70 bg-muted/25 sm:flex-row sm:items-center sm:justify-between">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="h-10 w-full rounded-full sm:w-auto"
+              >
+                <Link href="/projects">
+                  <ArrowLeft className="size-3.5" aria-hidden="true" />
+                  Kembali ke Proyek
+                </Link>
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 w-full rounded-full px-6 text-sm font-semibold sm:w-auto"
+              >
+                Lanjut ke kontrak
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            </CardFooter>
+          </Card>
+        </form>
+      ) : (
+        /* Tahap 2: Kontrak (Unggah PDF dengan animasi kertas / Tempel teks) */
+        <form onSubmit={handleContractSubmit} noValidate className="space-y-4">
+          <Card className="border border-border/80 ring-0">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <FileText className="size-4 text-primary" aria-hidden="true" />
+                  <CardTitle className="font-heading text-base font-bold">
+                    {WIZARD_COPY.stepContract} · {projectName.trim()}
+                  </CardTitle>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={analyzing}
+                  onClick={() => {
+                    setStep("info");
+                    setErrorState(null);
+                  }}
+                  className="h-8 text-xs text-muted-foreground"
+                >
+                  Ubah info proyek
+                </Button>
+              </div>
+              <CardDescription className="text-xs">
+                Unggah berkas PDF berbasis teks (maks. 5&nbsp;MB) atau tempel
+                isi kontrak langsung.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <Tabs
+                value={inputMode}
+                onValueChange={(value) => {
+                  setInputMode(value as InputMode);
+                  setErrorState(null);
+                }}
+                className="gap-4"
+              >
+                <TabsList className="grid h-auto w-full grid-cols-2 p-1">
+                  <TabsTrigger
+                    value="pdf"
+                    disabled={analyzing}
+                    className="h-9 text-xs sm:text-sm"
+                  >
+                    <FileUp className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Unggah PDF</span>
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="text"
+                    disabled={analyzing}
+                    className="h-9 text-xs sm:text-sm"
+                  >
+                    <ClipboardPaste
+                      className="size-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">Tempel teks kontrak</span>
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="pdf" className="space-y-3">
+                  <motion.div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!analyzing) setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDrop}
+                    animate={
+                      isDragging && !prefersReducedMotion
+                        ? { scale: 1.01 }
+                        : { scale: 1 }
+                    }
+                    transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                    className={cn(
+                      "relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-[22px] border-2 border-dashed px-5 py-12 text-center transition-colors",
+                      isDragging
+                        ? "border-primary bg-accent/65"
+                        : "border-border bg-muted/25 hover:border-primary/50",
+                    )}
+                  >
+                    {/* Animasi lembar kertas masuk saat file diseret */}
+                    <motion.div
+                      aria-hidden="true"
+                      animate={
+                        isDragging && !prefersReducedMotion
+                          ? { y: 4, rotate: -3, scale: 1.08 }
+                          : { y: 0, rotate: 0, scale: 1 }
+                      }
+                      transition={{
+                        type: "spring",
+                        stiffness: 300,
+                        damping: 20,
+                      }}
+                      className={cn(
+                        "flex size-14 items-center justify-center rounded-[18px] shadow-xs transition-colors",
+                        isDragging
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-accent text-accent-foreground",
+                      )}
+                    >
+                      <FileUp className="size-6" />
+                    </motion.div>
+
+                    <div className="space-y-1">
+                      <p className="font-heading text-sm font-bold text-foreground sm:text-base">
+                        {isDragging
+                          ? "Lepaskan PDF kontrak di sini"
+                          : "Seret berkas PDF ke sini atau pilih dari perangkat"}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        Format .pdf · Maks. 5 MB · Minimal 50 karakter teks
+                        terbaca.
+                      </p>
+                    </div>
+
+                    <input
+                      ref={fileInputRef}
+                      id="contract-pdf-input"
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      className="sr-only"
+                      onChange={(e) =>
+                        handleFileSelection(e.target.files?.[0] ?? null)
+                      }
+                      disabled={analyzing}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="default"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={analyzing}
+                      className="h-10 rounded-full bg-card px-5 text-xs font-semibold"
+                    >
+                      Pilih berkas PDF
+                    </Button>
+                  </motion.div>
+
+                  {selectedFile ? (
+                    <div className="flex items-center justify-between gap-3 rounded-[14px] border border-success/35 bg-success/10 px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <FileText
+                          className="size-4 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-foreground">
+                            {selectedFile.name}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {formatFileSize(selectedFile.size)} · Siap dibaca
+                            Capi
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Hapus berkas terpilih"
+                        onClick={() => {
+                          setSelectedFile(null);
+                          if (fileInputRef.current) {
+                            fileInputRef.current.value = "";
+                          }
+                        }}
+                        disabled={analyzing}
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ) : null}
+                </TabsContent>
+
+                <TabsContent value="text" className="space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <Label htmlFor="raw-contract-text">Isi teks kontrak</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleLoadSampleContract}
+                      disabled={loadingSample || analyzing}
+                      className="h-8 w-fit rounded-full px-3.5 text-xs"
+                    >
+                      {loadingSample ? (
+                        <Loader2
+                          className="size-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Sparkles className="size-3.5" aria-hidden="true" />
+                      )}
+                      Muat contoh kontrak
+                    </Button>
+                  </div>
+                  <Textarea
+                    id="raw-contract-text"
+                    rows={12}
+                    placeholder="Tempel isi kontrak, daftar hasil kerja, yang tidak termasuk, aturan revisi, dan jadwal pembayaran di sini…"
+                    value={rawTextInput}
+                    onChange={(e) => setRawTextInput(e.target.value)}
+                    disabled={analyzing}
+                    className="max-h-96 min-h-48 overflow-y-auto text-xs leading-relaxed"
+                  />
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span
+                      className={cn(
+                        rawTextInput.trim().length > 0 &&
+                          rawTextInput.trim().length < MIN_TEXT_LENGTH
+                          ? "text-warning-foreground"
+                          : "",
+                      )}
+                    >
+                      {rawTextInput.trim().length.toLocaleString("id-ID")}{" "}
+                      karakter (minimal {MIN_TEXT_LENGTH})
+                    </span>
+                    {rawTextInput.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setRawTextInput("")}
+                        disabled={analyzing}
+                        className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        Bersihkan teks
+                      </button>
                     ) : null}
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              {errorState ? (
+                <div
+                  role="alert"
+                  className={cn(
+                    "space-y-3 rounded-[16px] border px-4 py-3 text-sm",
+                    errorState.code === "SCANNED_PDF_DETECTED"
+                      ? "border-warning/75 bg-warning/25 text-warning-foreground"
+                      : "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+                  )}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle
+                      className="mt-0.5 size-4 shrink-0"
+                      aria-hidden="true"
+                    />
                     <p className="text-xs leading-relaxed">
                       {errorState.message}
                     </p>
                   </div>
+                  {(errorState.suggestPasteTab && inputMode === "pdf") ||
+                  errorState.retryable ? (
+                    <div className="flex flex-wrap items-center gap-2 pl-6">
+                      {errorState.suggestPasteTab && inputMode === "pdf" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={switchToPasteTab}
+                          className="h-8 rounded-full bg-card text-xs text-foreground"
+                        >
+                          <ClipboardPaste
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                          Pindah ke tempel teks
+                        </Button>
+                      ) : null}
+                      {errorState.retryable ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void runAnalyze()}
+                          disabled={analyzing}
+                          className="h-8 rounded-full bg-card text-xs text-foreground"
+                        >
+                          <RotateCcw className="size-3.5" aria-hidden="true" />
+                          Coba baca lagi
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
-                {(errorState.suggestPasteTab && inputMode === "pdf") ||
-                errorState.retryable ? (
-                  <div className="flex flex-wrap items-center gap-2 pl-6">
-                    {errorState.suggestPasteTab && inputMode === "pdf" ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={switchToPasteTab}
-                        className="h-8 bg-background text-xs text-foreground"
-                      >
-                        <ClipboardPaste
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
-                        Pindah ke Tab Tempel Teks Kontrak
-                      </Button>
-                    ) : null}
-                    {errorState.retryable ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void runAnalyze()}
-                        disabled={analyzing}
-                        className="h-8 bg-background text-xs text-foreground"
-                      >
-                        <RotateCcw className="size-3.5" aria-hidden="true" />
-                        Coba Analisis Ulang
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Indikator tak tentu saat membaca kontrak (tanpa centang palsu) */}
-            {analyzing ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="flex items-center gap-3 rounded-[14px] border border-primary/25 bg-accent/60 px-4 py-3.5"
-              >
-                <Loader2
-                  className="size-4 shrink-0 animate-spin text-primary"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">
-                    {WIZARD_COPY.analyzingMessages[analyzingMsgIdx]}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Tunggu sebentar sampai seluruh pasal selesai dibaca.
-                  </p>
-                </div>
-              </div>
-            ) : null}
-          </CardContent>
-          <CardFooter className="flex flex-col-reverse gap-3 border-t border-border/70 bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "h-9 w-full sm:w-auto",
-                analyzing ? "pointer-events-none opacity-50" : "",
-              )}
-            >
-              <Link href="/projects" aria-disabled={analyzing}>
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                Kembali ke Daftar Proyek
-              </Link>
-            </Button>
-            <Button
-              type="submit"
-              size="lg"
-              disabled={analyzing}
-              className="h-10 w-full px-5 sm:w-auto"
-            >
-              {analyzing ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Sparkles className="size-4" aria-hidden="true" />
-              )}
-              {analyzing ? "Menganalisis Kontrak…" : "Analisis Kontrak"}
-              {!analyzing ? (
-                <ArrowRight className="size-4" aria-hidden="true" />
               ) : null}
-            </Button>
-          </CardFooter>
-        </Card>
-      </form>
+
+              {analyzing ? (
+                <CapiThinking
+                  mode="indeterminate"
+                  capiState="reading"
+                  messages={CAPI_THINKING_COPY.indeterminate.parseContract}
+                  subtitle="Tunggu sebentar, Capi sedang mencari daftar hasil kerja, yang tidak termasuk, aturan revisi, dan jadwal bayar."
+                />
+              ) : null}
+            </CardContent>
+
+            <CardFooter className="flex flex-col-reverse gap-3 border-t border-border/70 bg-muted/25 sm:flex-row sm:items-center sm:justify-between">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={analyzing}
+                onClick={() => {
+                  setStep("info");
+                  setErrorState(null);
+                }}
+                className="h-10 w-full rounded-full sm:w-auto"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                Kembali ke info proyek
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                disabled={analyzing}
+                className="h-11 w-full rounded-full px-6 text-sm font-semibold sm:w-auto"
+              >
+                {analyzing ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="size-4" aria-hidden="true" />
+                )}
+                {analyzing ? "Capi sedang membaca…" : "Baca kontrak"}
+                {!analyzing ? (
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                ) : null}
+              </Button>
+            </CardFooter>
+          </Card>
+        </form>
+      )}
     </div>
   );
 }
 
 function WizardStepIndicator({ current }: { current: WizardStep }) {
+  const order: WizardStep[] = ["info", "contract", "verify"];
+  const currentIdx = order.indexOf(current);
+
   const steps: { id: WizardStep; num: number; label: string }[] = [
-    { id: "input", num: 1, label: "Info proyek & kontrak" },
-    { id: "verify", num: 2, label: "Periksa hasil & kunci kontrak" },
+    { id: "info", num: 1, label: WIZARD_COPY.stepInfo },
+    { id: "contract", num: 2, label: WIZARD_COPY.stepContract },
+    { id: "verify", num: 3, label: WIZARD_COPY.stepVerify },
   ];
 
   return (
     <ol
       aria-label="Tahapan pembuatan proyek"
-      className="grid gap-2 sm:grid-cols-2"
+      className="grid gap-2 sm:grid-cols-3"
     >
-      {steps.map((item) => {
-        const isDone = current === "verify" && item.id === "input";
-        const isCurrent = current === item.id;
+      {steps.map((item, idx) => {
+        const isDone = idx < currentIdx;
+        const isCurrent = item.id === current;
 
         return (
           <li
             key={item.id}
             aria-current={isCurrent ? "step" : undefined}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs font-medium",
+              "flex items-center gap-2.5 rounded-[14px] border px-3.5 py-2.5 text-xs font-semibold",
               isDone
                 ? "border-success/35 bg-success/10 text-success"
                 : isCurrent
-                  ? "border-primary/40 bg-primary/5 text-foreground"
+                  ? "border-primary/45 bg-card text-foreground shadow-xs"
                   : "border-border/70 bg-muted/30 text-muted-foreground",
             )}
           >
             <span
               className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
                 isDone
                   ? "bg-success text-success-foreground"
                   : isCurrent
@@ -943,7 +1011,7 @@ function WizardStepIndicator({ current }: { current: WizardStep }) {
               )}
             >
               {isDone ? (
-                <CheckCircle2 className="size-3" aria-hidden="true" />
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
               ) : (
                 item.num
               )}

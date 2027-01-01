@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   FileText,
+  Highlighter as HighlighterIcon,
   ListChecks,
   Loader2,
   Lock,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Stamp } from "@/components/motion/stamp";
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,7 +120,27 @@ export function ClauseVerificationEditor({
     initialParsed.raw_clauses.length <= 6,
   );
   const [locking, setLocking] = useState(false);
+  const [lockedStampVisible, setLockedStampVisible] = useState(false);
+  const [highlightedQuote, setHighlightedQuote] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const markRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!highlightedQuote) return;
+    const el = markRef.current;
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [highlightedQuote, mobilePane]);
+
+  function handleHighlightClause(quote: string) {
+    const trimmed = quote.trim();
+    if (!trimmed) return;
+    setHighlightedQuote(trimmed);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setMobilePane("document");
+    }
+  }
 
   const [revisionLimit, setRevisionLimit] = useState<string>(
     initialParsed.revision_limit !== null
@@ -323,11 +345,14 @@ export function ClauseVerificationEditor({
         return;
       }
 
+      setLockedStampVisible(true);
       toast.success(
         `Kontrak berhasil dikunci (${data?.clauses_count ?? 0} pasal aktif).`,
       );
-      router.push(`/projects/${projectId}`);
-      router.refresh();
+      window.setTimeout(() => {
+        router.push(`/projects/${projectId}`);
+        router.refresh();
+      }, 750);
     } catch {
       const msg =
         "Belum bisa terhubung ke server saat mengunci kontrak. Coba lagi.";
@@ -396,6 +421,28 @@ export function ClauseVerificationEditor({
           </div>
         </CardContent>
       </Card>
+
+      {lockedStampVisible ? (
+        <div
+          role="status"
+          className="flex flex-col items-center justify-center gap-3 rounded-[20px] border border-success/40 bg-success/10 p-5 text-center sm:flex-row sm:justify-between sm:text-left"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex size-10 items-center justify-center rounded-full bg-success text-success-foreground">
+              <Lock className="size-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-heading text-sm font-bold text-foreground">
+                Kontrak berhasil dikunci
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {WIZARD_COPY.lockHint} Membuka halaman proyek…
+              </p>
+            </div>
+          </div>
+          <Stamp label="Kontrak terkunci" size="sm" />
+        </div>
+      ) : null}
 
       {errorMessage ? (
         <div
@@ -491,9 +538,11 @@ export function ClauseVerificationEditor({
             </CardHeader>
             <CardContent className="p-0">
               <div className="max-h-[65dvh] overflow-y-auto px-4 py-4 lg:max-h-[calc(100dvh-13rem)]">
-                <pre className="font-sans text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground/90">
-                  {rawText}
-                </pre>
+                <HighlightedContractText
+                  rawText={rawText}
+                  activeQuote={highlightedQuote}
+                  markRef={markRef}
+                />
               </div>
             </CardContent>
           </Card>
@@ -720,21 +769,40 @@ export function ClauseVerificationEditor({
                       <Badge variant="outline" className="text-[11px]">
                         Hasil kerja #{idx + 1}
                       </Badge>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Hapus hasil kerja ${idx + 1}`}
-                        onClick={() =>
-                          setDeliverables((prev) =>
-                            prev.filter((d) => d._key !== item._key),
-                          )
-                        }
-                        disabled={locking}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {item.verbatim_quote.trim() ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() =>
+                              handleHighlightClause(item.verbatim_quote)
+                            }
+                            className="h-7 gap-1 text-[11px] text-primary hover:bg-accent"
+                          >
+                            <HighlighterIcon
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            Sorot
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Hapus hasil kerja ${idx + 1}`}
+                          onClick={() =>
+                            setDeliverables((prev) =>
+                              prev.filter((d) => d._key !== item._key),
+                            )
+                          }
+                          disabled={locking}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
                       <div className="space-y-1">
@@ -882,21 +950,40 @@ export function ClauseVerificationEditor({
                       <Badge variant="outline" className="text-[11px]">
                         Tidak termasuk #{idx + 1}
                       </Badge>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={`Hapus pengecualian ${idx + 1}`}
-                        onClick={() =>
-                          setExclusions((prev) =>
-                            prev.filter((d) => d._key !== item._key),
-                          )
-                        }
-                        disabled={locking}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {item.verbatim_quote.trim() ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() =>
+                              handleHighlightClause(item.verbatim_quote)
+                            }
+                            className="h-7 gap-1 text-[11px] text-primary hover:bg-accent"
+                          >
+                            <HighlighterIcon
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            Sorot
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={`Hapus pengecualian ${idx + 1}`}
+                          onClick={() =>
+                            setExclusions((prev) =>
+                              prev.filter((d) => d._key !== item._key),
+                            )
+                          }
+                          disabled={locking}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
                       <div className="space-y-1">
@@ -1302,17 +1389,17 @@ export function ClauseVerificationEditor({
               variant="outline"
               onClick={onBack}
               disabled={locking}
-              className="h-10"
+              className="h-10 rounded-full px-4"
             >
               <ArrowLeft className="size-4" aria-hidden="true" />
-              Kembali ke Input Kontrak
+              Kembali ke kontrak
             </Button>
             <Button
               type="button"
               size="lg"
               onClick={handleLockBaseline}
               disabled={locking}
-              className="h-10 px-5"
+              className="h-10 rounded-full px-5 font-semibold"
             >
               {locking ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -1325,5 +1412,62 @@ export function ClauseVerificationEditor({
         </div>
       </div>
     </div>
+  );
+}
+
+function HighlightedContractText({
+  rawText,
+  activeQuote,
+  markRef,
+}: {
+  rawText: string;
+  activeQuote: string;
+  markRef: React.RefObject<HTMLElement | null>;
+}) {
+  const needle = activeQuote.trim();
+  if (!needle) {
+    return (
+      <pre className="font-sans text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground/90">
+        {rawText}
+      </pre>
+    );
+  }
+
+  const lowerRaw = rawText.toLowerCase();
+  const lowerNeedle = needle.toLowerCase();
+  let matchIndex = lowerRaw.indexOf(lowerNeedle);
+  let matchLength = needle.length;
+
+  // Fallback jika spasi atau baris berbeda sedikit: cari 40 karakter pertama
+  if (matchIndex === -1 && lowerNeedle.length > 32) {
+    const shortNeedle = lowerNeedle.slice(0, 36);
+    matchIndex = lowerRaw.indexOf(shortNeedle);
+    matchLength = shortNeedle.length;
+  }
+
+  if (matchIndex === -1) {
+    return (
+      <pre className="font-sans text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground/90">
+        {rawText}
+      </pre>
+    );
+  }
+
+  const before = rawText.slice(0, matchIndex);
+  const matched = rawText.slice(matchIndex, matchIndex + matchLength);
+  const after = rawText.slice(matchIndex + matchLength);
+
+  return (
+    <pre className="font-sans text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground/90">
+      {before}
+      <mark
+        ref={markRef}
+        data-slot="active-clause-highlight"
+        className="stabilo-mark rounded-[4px] px-1 py-0.5 font-medium text-[var(--tinta)]"
+      >
+        {matched}
+      </mark>
+      {after}
+    </pre>
   );
 }

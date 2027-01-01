@@ -1,25 +1,23 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  Building2,
   ChevronDown,
   ChevronUp,
   Loader2,
   RefreshCw,
-  ScrollText,
+  ShieldCheck,
+  Sparkles,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { Capi } from "@/components/mascot/capi";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -27,14 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import type {
   AuditLogListItem,
   AuditProjectOption,
@@ -44,8 +34,9 @@ import {
   AUDIT_COPY,
   NAV_LABELS,
   humanizeApiError,
+  humanizeAuditText,
 } from "@/lib/copy/labels";
-import { formatDateTimeWIB } from "@/lib/format";
+import { formatDateWIB } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AuditActorType } from "@/types/database";
 
@@ -53,42 +44,78 @@ type ActorFilterValue = "ALL" | AuditActorType;
 
 const ACTOR_META: Record<
   AuditActorType,
-  { label: string; className: string }
+  {
+    label: string;
+    badgeClass: string;
+    iconBg: string;
+    icon: typeof User;
+  }
 > = {
   AI_AGENT: {
     label: AUDIT_ACTOR_LABELS.AI_AGENT,
-    className: "border-primary/30 bg-accent text-accent-foreground",
+    badgeClass: "border-primary/30 bg-accent text-accent-foreground",
+    iconBg: "bg-accent text-primary ring-1 ring-primary/25",
+    icon: Sparkles,
   },
   HUMAN_USER: {
     label: AUDIT_ACTOR_LABELS.HUMAN_USER,
-    className: "border-success/30 bg-success/10 text-success",
+    badgeClass: "border-success/35 bg-success/10 text-success",
+    iconBg: "bg-primary text-primary-foreground",
+    icon: User,
   },
   CLIENT_PORTAL: {
     label: AUDIT_ACTOR_LABELS.CLIENT_PORTAL,
-    className: "border-warning/70 bg-warning/35 text-warning-foreground",
+    badgeClass: "border-warning/75 bg-warning/35 text-warning-foreground",
+    iconBg: "bg-warning/75 text-warning-foreground",
+    icon: Building2,
   },
   SYSTEM: {
     label: AUDIT_ACTOR_LABELS.SYSTEM,
-    className: "border-border bg-muted text-muted-foreground",
+    badgeClass: "border-border bg-muted text-muted-foreground",
+    iconBg: "bg-muted text-muted-foreground",
+    icon: ShieldCheck,
   },
 };
 
-const ACTOR_FILTER_OPTIONS: ReadonlyArray<{
-  value: ActorFilterValue;
-  label: string;
-}> = [
-  { value: "ALL", label: "Semua pelaku" },
-  { value: "AI_AGENT", label: AUDIT_ACTOR_LABELS.AI_AGENT },
-  { value: "HUMAN_USER", label: AUDIT_ACTOR_LABELS.HUMAN_USER },
-  { value: "CLIENT_PORTAL", label: AUDIT_ACTOR_LABELS.CLIENT_PORTAL },
-  { value: "SYSTEM", label: AUDIT_ACTOR_LABELS.SYSTEM },
-];
-
-function safeFormatDateTimeWIB(value: string): string {
+function getDayKeyWIB(iso: string): string {
   try {
-    return formatDateTimeWIB(value);
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(iso));
   } catch {
-    return value;
+    return iso.slice(0, 10);
+  }
+}
+
+function getDayLabelWIB(iso: string): string {
+  try {
+    const key = getDayKeyWIB(iso);
+    const todayKey = getDayKeyWIB(new Date().toISOString());
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    const yesterdayKey = getDayKeyWIB(yesterday);
+    const formatted = formatDateWIB(iso);
+    if (key === todayKey) return `Hari ini · ${formatted}`;
+    if (key === yesterdayKey) return `Kemarin · ${formatted}`;
+    return formatted;
+  } catch {
+    return iso;
+  }
+}
+
+function formatTimeWIB(iso: string): string {
+  try {
+    const time = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(new Date(iso));
+    return `${time} WIB`;
+  } catch {
+    return "";
   }
 }
 
@@ -119,7 +146,6 @@ export function AuditLogClient({
   const [loading, setLoading] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  // Sync props saat router.refresh() atau kembali dari cache <Activity>.
   if (
     initialLogs !== syncedInitialLogs ||
     initialProjects !== syncedInitialProjects
@@ -198,313 +224,254 @@ export function AuditLogClient({
     void fetchFilteredLogs(projectFilter, value);
   }
 
-  function handleRefresh() {
-    void fetchFilteredLogs(projectFilter, actorFilter);
-  }
+  const groupedByDay = useMemo(() => {
+    const groups: Array<{
+      key: string;
+      label: string;
+      items: AuditLogListItem[];
+    }> = [];
+    const byKey = new Map<string, (typeof groups)[number]>();
+
+    for (const log of logs) {
+      const key = getDayKeyWIB(log.created_at);
+      let group = byKey.get(key);
+      if (!group) {
+        group = { key, label: getDayLabelWIB(log.created_at), items: [] };
+        byKey.set(key, group);
+        groups.push(group);
+      }
+      group.items.push(log);
+    }
+    return groups;
+  }, [logs]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={NAV_LABELS.auditLog}
-        description="Catatan lengkap setiap langkah yang dilakukan kamu, Capi, klien, dan sistem."
+        description="Garis waktu semua langkah yang dilakukan kamu, Capi, dan klien."
         actions={
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={loading}
-              className="h-9"
-            >
-              {loading ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <RefreshCw className="size-3.5" aria-hidden="true" />
-              )}
-              Segarkan
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void fetchFilteredLogs(projectFilter, actorFilter)}
+            disabled={loading}
+            className="h-9 rounded-full px-4"
+          >
+            {loading ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+            )}
+            Segarkan
+          </Button>
         }
       />
 
       <Card className="min-w-0 border border-border/80 ring-0">
-        <CardHeader className="space-y-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <ScrollText className="size-4 text-primary" aria-hidden="true" />
-                <CardTitle className="font-heading text-base font-semibold">
-                  Catatan aktivitas
-                </CardTitle>
-                <Badge variant="secondary" className="text-[11px] tabular-nums">
-                  {logs.length} catatan
-                </Badge>
-              </div>
-              <CardDescription>
-                Urut dari yang terbaru (WIB). Buka detail teknis bila ingin
-                melihat data mentahnya.
-              </CardDescription>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Select value={projectFilter} onValueChange={handleProjectChange}>
-                <SelectTrigger
-                  aria-label="Filter berdasarkan proyek"
-                  className="h-9 w-full sm:w-56"
-                >
-                  <SelectValue placeholder="Semua proyek" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Semua proyek</SelectItem>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={actorFilter}
-                onValueChange={(value) =>
-                  handleActorChange(value as ActorFilterValue)
-                }
-              >
-                <SelectTrigger
-                  aria-label="Filter berdasarkan pelaku"
-                  className="h-9 w-full sm:w-44"
-                >
-                  <SelectValue placeholder="Semua pelaku" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ACTOR_FILTER_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(ACTOR_META) as AuditActorType[]).map((actorKey) => (
+        <CardHeader className="space-y-4 border-b border-border/65 pb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
               <button
-                key={actorKey}
                 type="button"
-                onClick={() =>
-                  handleActorChange(
-                    actorFilter === actorKey ? "ALL" : actorKey,
-                  )
-                }
-                aria-pressed={actorFilter === actorKey}
+                onClick={() => handleActorChange("ALL")}
+                aria-pressed={actorFilter === "ALL"}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  ACTOR_META[actorKey].className,
-                  actorFilter !== "ALL" && actorFilter !== actorKey
-                    ? "opacity-45 hover:opacity-80"
-                    : "opacity-100",
+                  "min-h-8 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                  actorFilter === "ALL"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground",
                 )}
               >
-                {ACTOR_META[actorKey].label}
+                Semua ({logs.length})
               </button>
-            ))}
+              {(Object.keys(ACTOR_META) as AuditActorType[]).map((actorKey) => {
+                const meta = ACTOR_META[actorKey];
+                const Icon = meta.icon;
+                const active = actorFilter === actorKey;
+                return (
+                  <button
+                    key={actorKey}
+                    type="button"
+                    onClick={() =>
+                      handleActorChange(active ? "ALL" : actorKey)
+                    }
+                    aria-pressed={active}
+                    className={cn(
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      meta.badgeClass,
+                      actorFilter !== "ALL" && !active
+                        ? "opacity-45 hover:opacity-80"
+                        : "opacity-100",
+                    )}
+                  >
+                    <Icon className="size-3" aria-hidden="true" />
+                    {meta.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <Select value={projectFilter} onValueChange={handleProjectChange}>
+              <SelectTrigger
+                aria-label="Filter berdasarkan proyek"
+                className="h-9 w-full bg-card sm:w-60"
+              >
+                <SelectValue placeholder="Semua proyek" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Semua proyek</SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
 
-        <CardContent className="min-w-0">
-          {logs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-[14px] border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-              <span className="flex size-10 items-center justify-center rounded-[12px] bg-accent text-accent-foreground">
-                <ScrollText className="size-4.5" aria-hidden="true" />
-              </span>
-              <p className="text-sm font-medium text-foreground">
-                Belum ada catatan untuk filter ini
-              </p>
-              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                Ubah filter proyek atau pelaku, atau cek permintaan klien untuk
-                melihat catatan baru.
-              </p>
+        <CardContent className="min-w-0 pt-5">
+          {groupedByDay.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-border bg-muted/25 px-6 py-10 text-center">
+              <Capi state="sleeping" size={96} />
+              <div className="space-y-1">
+                <p className="font-heading text-sm font-bold text-foreground">
+                  Belum ada catatan untuk filter ini
+                </p>
+                <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                  Ubah filter pelaku atau proyek, atau cek permintaan klien
+                  untuk mencatat aktivitas baru.
+                </p>
+              </div>
+              {actorFilter !== "ALL" || projectFilter !== "ALL" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setActorFilter("ALL");
+                    setProjectFilter("ALL");
+                    void fetchFilteredLogs("ALL", "ALL");
+                  }}
+                  className="rounded-full"
+                >
+                  Tampilkan semua catatan
+                </Button>
+              ) : null}
             </div>
           ) : (
-            <>
-              {/* Desktop Table (>= md) */}
-              <div className="hidden overflow-hidden rounded-[14px] border border-border md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/50 hover:bg-muted/50">
-                      <TableHead className="w-44 text-xs">Waktu (WIB)</TableHead>
-                      <TableHead className="w-28 text-xs">Pelaku</TableHead>
-                      <TableHead className="w-44 text-xs">Proyek</TableHead>
-                      <TableHead className="text-xs">Kejadian</TableHead>
-                      <TableHead className="w-36 text-right text-xs">
-                        Detail teknis
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {logs.map((log) => {
+            <div className="space-y-7" data-slot="audit-timeline">
+              {groupedByDay.map((group) => (
+                <section key={group.key} className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <h2 className="font-heading text-xs font-bold text-muted-foreground sm:text-sm">
+                      {group.label}
+                    </h2>
+                    <span className="h-px flex-1 bg-border/70" aria-hidden="true" />
+                  </div>
+
+                  <ol className="relative space-y-3 pl-5 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-border/80 sm:pl-6">
+                    {group.items.map((log) => {
                       const actorStyle =
                         ACTOR_META[log.actor_type] ?? ACTOR_META.SYSTEM;
+                      const ActorIcon = actorStyle.icon;
                       const isExpanded = Boolean(expandedIds[log.id]);
+                      const humanSummary = humanizeAuditText(
+                        humanizeApiError(log.summary, log.summary),
+                      );
 
                       return (
-                        <Fragment key={log.id}>
-                          <TableRow className="align-top">
-                            <TableCell className="text-xs whitespace-normal text-muted-foreground tabular-nums">
-                              {safeFormatDateTimeWIB(log.created_at)}
-                            </TableCell>
-                            <TableCell className="whitespace-nowrap">
-                              <Badge
-                                variant="outline"
-                                className={cn(
-                                  "text-xs font-medium",
-                                  actorStyle.className,
-                                )}
-                              >
-                                {actorStyle.label}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="max-w-48 text-xs whitespace-normal font-medium text-foreground">
-                              {log.project_name ?? "—"}
-                            </TableCell>
-                            <TableCell className="max-w-md whitespace-normal">
-                              <p className="text-xs leading-relaxed text-foreground">
-                                {humanizeApiError(log.summary, log.summary)}
-                              </p>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-expanded={isExpanded}
-                                onClick={() => toggleRow(log.id)}
-                                className="h-7 gap-1 px-2 text-xs"
-                              >
-                                <span>
-                                  {isExpanded ? "Tutup" : "Lihat detail"}
+                        <li
+                          key={log.id}
+                          className="relative rounded-[16px] border border-border/75 bg-card p-3.5 transition-colors hover:border-border sm:p-4"
+                        >
+                          {/* Ikon pelaku pada garis waktu */}
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "absolute -left-[25px] top-4 flex size-6 items-center justify-center rounded-full shadow-xs sm:-left-[29px] sm:size-7",
+                              actorStyle.iconBg,
+                            )}
+                          >
+                            <ActorIcon className="size-3.5" />
+                          </span>
+
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="min-w-0 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge
+                                  variant="outline"
+                                  className={cn(
+                                    "text-[11px] font-semibold",
+                                    actorStyle.badgeClass,
+                                  )}
+                                >
+                                  {actorStyle.label}
+                                </Badge>
+                                {log.project_name ? (
+                                  <Badge
+                                    variant="secondary"
+                                    className="max-w-full truncate text-[11px] font-medium"
+                                  >
+                                    {log.project_name}
+                                  </Badge>
+                                ) : null}
+                                <span className="text-[11px] tabular-nums text-muted-foreground">
+                                  {formatTimeWIB(log.created_at)}
                                 </span>
-                                {isExpanded ? (
-                                  <ChevronUp
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <ChevronDown
-                                    className="size-3.5"
-                                    aria-hidden="true"
-                                  />
-                                )}
-                              </Button>
-                            </TableCell>
-                          </TableRow>
+                              </div>
+
+                              <p className="text-xs leading-relaxed text-foreground sm:text-sm break-words">
+                                {humanSummary}
+                              </p>
+                            </div>
+
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleRow(log.id)}
+                              className="h-8 w-fit shrink-0 gap-1 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                            >
+                              <span>
+                                {isExpanded
+                                  ? AUDIT_COPY.hideTechnicalDetails
+                                  : AUDIT_COPY.showTechnicalDetails}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ChevronDown
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </Button>
+                          </div>
+
                           {isExpanded ? (
-                            <TableRow className="bg-muted/25 hover:bg-muted/25">
-                              <TableCell
-                                colSpan={5}
-                                className="whitespace-normal p-4"
-                              >
-                                <div className="space-y-1.5">
-                                  <p className="font-mono text-[11px] font-medium text-muted-foreground">
-                                    {log.actor_type} · {log.action_code}
-                                  </p>
-                                  <pre className="max-h-72 overflow-x-auto rounded-[12px] border border-border bg-card p-3 font-mono text-[11px] leading-relaxed text-foreground">
-                                    {formatMetadataJson(log.metadata_json)}
-                                  </pre>
-                                </div>
-                              </TableCell>
-                            </TableRow>
+                            <div className="mt-3 space-y-1.5 border-t border-border/65 pt-3">
+                              <p className="font-mono text-[11px] font-medium text-muted-foreground">
+                                {log.actor_type} · {log.action_code}
+                              </p>
+                              <pre className="max-h-72 overflow-x-auto rounded-[12px] border border-border bg-muted/30 p-3 font-mono text-[11px] leading-relaxed text-foreground">
+                                {formatMetadataJson(log.metadata_json)}
+                              </pre>
+                            </div>
                           ) : null}
-                        </Fragment>
+                        </li>
                       );
                     })}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* Mobile Card List (< md) — nol horizontal overflow di 360px */}
-              <div className="space-y-3 md:hidden">
-                {logs.map((log) => {
-                  const actorStyle =
-                    ACTOR_META[log.actor_type] ?? ACTOR_META.SYSTEM;
-                  const isExpanded = Boolean(expandedIds[log.id]);
-
-                  return (
-                    <article
-                      key={log.id}
-                      className="min-w-0 space-y-2.5 rounded-[14px] border border-border/80 bg-card p-3.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-xs font-medium",
-                            actorStyle.className,
-                          )}
-                        >
-                          {actorStyle.label}
-                        </Badge>
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
-                          {safeFormatDateTimeWIB(log.created_at)}
-                        </span>
-                      </div>
-
-                      <div className="min-w-0 space-y-1">
-                        {log.project_name ? (
-                          <p className="truncate text-xs font-semibold text-foreground">
-                            {log.project_name}
-                          </p>
-                        ) : null}
-                        <p className="text-xs leading-relaxed break-words text-foreground">
-                          {humanizeApiError(log.summary, log.summary)}
-                        </p>
-                      </div>
-
-                      <div className="pt-0.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleRow(log.id)}
-                          className="h-8 w-full justify-between px-2.5 text-xs"
-                        >
-                          <span>
-                            {isExpanded
-                              ? AUDIT_COPY.hideTechnicalDetails
-                              : AUDIT_COPY.showTechnicalDetails}
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <ChevronDown
-                              className="size-3.5"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </Button>
-                      </div>
-
-                      {isExpanded ? (
-                        <div className="space-y-1.5">
-                          <p className="font-mono text-[10px] text-muted-foreground">
-                            {log.actor_type} · {log.action_code}
-                          </p>
-                          <pre className="max-h-60 overflow-x-auto rounded-[12px] border border-border bg-muted/40 p-2.5 font-mono text-[10px] leading-relaxed text-foreground">
-                            {formatMetadataJson(log.metadata_json)}
-                          </pre>
-                        </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
-              </div>
-            </>
+                  </ol>
+                </section>
+              ))}
+            </div>
           )}
         </CardContent>
       </Card>
