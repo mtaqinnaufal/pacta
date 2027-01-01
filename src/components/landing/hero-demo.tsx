@@ -119,18 +119,18 @@ export function HeroDemo() {
         </div>
       </div>
 
-      {/* Catatan tempel kuning yang bisa digeser (desktop lebar, tidak menimpa bar atas) */}
-      <div className="pointer-events-none absolute -top-14 -right-2 z-20 hidden xl:block">
+      {/* Catatan tempel kuning yang bisa digeser (di pojok kanan bawah kartu agar jauh dari navbar) */}
+      <div className="pointer-events-none absolute -bottom-11 right-5 z-20 hidden xl:block">
         <div className="pointer-events-auto">
           <StickyNote
             text="Pasal 4: maks 2× revisi"
             subtext="Geser catatan ini"
-            rotate={2.5}
+            rotate={2.2}
           />
         </div>
       </div>
 
-      {/* Kartu stempel kecil mengambang lembut di bawah kartu (desktop lebar, tidak menimpa teks) */}
+      {/* Kartu stempel kecil mengambang lembut di pojok kiri bawah kartu */}
       {!prefersReducedMotion ? (
         <motion.div
           aria-hidden="true"
