@@ -27,7 +27,6 @@ import { toast } from "sonner";
 
 import { Stamp } from "@/components/motion/stamp";
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -375,15 +374,13 @@ export function ClauseVerificationEditor({
       <Card className="border border-border/80 ring-0">
         <CardContent className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <ContractStatusBadge status="DRAFT" />
-              <Badge
-                variant="outline"
-                className="border-primary/25 bg-primary/5 text-[11px] text-primary"
-              >
-                <Sparkles className="size-3" aria-hidden="true" />
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-primary tabular-nums">
+                <Sparkles className="size-3 shrink-0" aria-hidden="true" />
                 {totalExtractedCount} item terdeteksi
-              </Badge>
+              </span>
             </div>
             <h2 className="truncate font-heading text-lg font-semibold text-foreground">
               {projectName}
@@ -577,14 +574,13 @@ export function ClauseVerificationEditor({
                     Batas maksimal revisi
                   </Label>
                   {revisionLimitMissing || revisionLimit.trim() === "" ? (
-                    <Badge
-                      variant="outline"
+                    <span
                       data-testid="badge-revision-missing"
-                      className="border-warning/45 bg-warning/20 text-[11px] text-warning-foreground"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800"
                     >
-                      <AlertTriangle className="size-3" aria-hidden="true" />
+                      <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
                       Tidak ditemukan di kontrak
-                    </Badge>
+                    </span>
                   ) : null}
                 </div>
                 <Input
@@ -633,14 +629,13 @@ export function ClauseVerificationEditor({
                     Tarif ekstra / lembur per jam (IDR)
                   </Label>
                   {hourlyRateMissing ? (
-                    <Badge
-                      variant="outline"
+                    <span
                       data-testid="badge-hourly-rate-missing"
-                      className="border-warning/50 bg-warning/25 text-[11px] text-warning-foreground"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800"
                     >
-                      <AlertTriangle className="size-3" aria-hidden="true" />
+                      <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
                       Tidak ditemukan di kontrak
-                    </Badge>
+                    </span>
                   ) : null}
                 </div>
                 <Input
@@ -766,9 +761,9 @@ export function ClauseVerificationEditor({
                     className="space-y-3 rounded-[14px] border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="outline" className="text-[11px]">
+                      <span className="text-xs font-semibold text-foreground/80">
                         Hasil kerja #{idx + 1}
-                      </Badge>
+                      </span>
                       <div className="flex items-center gap-1">
                         {item.verbatim_quote.trim() ? (
                           <Button
@@ -947,9 +942,9 @@ export function ClauseVerificationEditor({
                     className="space-y-3 rounded-[14px] border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="outline" className="text-[11px]">
+                      <span className="text-xs font-semibold text-foreground/80">
                         Tidak termasuk #{idx + 1}
-                      </Badge>
+                      </span>
                       <div className="flex items-center gap-1">
                         {item.verbatim_quote.trim() ? (
                           <Button
@@ -1107,9 +1102,9 @@ export function ClauseVerificationEditor({
                     className="space-y-3 rounded-lg border border-border/80 bg-muted/20 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="outline" className="text-[11px]">
+                      <span className="text-xs font-semibold text-foreground/80">
                         Termin #{idx + 1}
-                      </Badge>
+                      </span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -1292,9 +1287,9 @@ export function ClauseVerificationEditor({
                       className="space-y-3 rounded-lg border border-border/80 bg-muted/20 p-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <Badge variant="outline" className="text-[11px]">
+                        <span className="text-xs font-semibold text-foreground/80">
                           Pasal #{idx + 1}
-                        </Badge>
+                        </span>
                         <Button
                           type="button"
                           variant="ghost"

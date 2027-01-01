@@ -18,7 +18,6 @@ import {
 } from "@/components/approvals/approval-meta";
 import { Capi } from "@/components/mascot/capi";
 import { Stamp } from "@/components/motion/stamp";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -41,34 +40,25 @@ export interface ApprovalExecutionResultProps {
 function ExecutionStatusBadge({ status }: { status: ExecutionStepStatus }) {
   if (status === "SUCCESS") {
     return (
-      <Badge
-        variant="outline"
-        className="shrink-0 gap-1 border-success/35 bg-success/10 text-[11px] text-success"
-      >
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-success">
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
         {EXECUTION_STEP_STATUS_LABELS.SUCCESS}
-      </Badge>
+      </span>
     );
   }
   if (status === "FAILED") {
     return (
-      <Badge
-        variant="outline"
-        className="shrink-0 gap-1 border-destructive/35 bg-[var(--luar-lembut)] text-[11px] text-destructive"
-      >
-        <XCircle className="size-3" aria-hidden="true" />
+      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-destructive">
+        <XCircle className="size-3.5 shrink-0" aria-hidden="true" />
         {EXECUTION_STEP_STATUS_LABELS.FAILED}
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className="shrink-0 gap-1 border-warning/70 bg-warning/35 text-[11px] text-warning-foreground"
-    >
-      <Clock className="size-3" aria-hidden="true" />
+    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-amber-800">
+      <Clock className="size-3.5 shrink-0" aria-hidden="true" />
       {EXECUTION_STEP_STATUS_LABELS.PENDING}
-    </Badge>
+    </span>
   );
 }
 

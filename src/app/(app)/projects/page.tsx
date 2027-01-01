@@ -14,7 +14,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Capi } from "@/components/mascot/capi";
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
 import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -155,18 +154,23 @@ export default async function ProjectsPage() {
                 className="flex flex-col border border-border/80 ring-0 transition-colors hover:border-primary/45"
               >
                 <CardHeader className="space-y-3 pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <ContractStatusBadge status={contract?.status ?? null} />
-                    {hasPendingAddendum ? (
-                      <Badge
-                        variant="outline"
-                        className="border-warning/70 bg-warning/35 text-[11px] text-warning-foreground tabular-nums"
-                      >
-                        +{formatRupiah(project.pending_addendum_value_idr)}{" "}
-                        menunggu
-                      </Badge>
-                    ) : null}
-                  </div>
+                  {contract?.status !== "ACTIVE_BASELINE" || hasPendingAddendum ? (
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      {contract?.status !== "ACTIVE_BASELINE" ? (
+                        <ContractStatusBadge status={contract?.status ?? null} />
+                      ) : null}
+                      {hasPendingAddendum ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 tabular-nums">
+                          <span
+                            className="size-1.5 shrink-0 rounded-full bg-amber-600"
+                            aria-hidden="true"
+                          />
+                          +{formatRupiah(project.pending_addendum_value_idr)}{" "}
+                          menunggu
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="space-y-1">
                     <CardTitle className="font-heading text-base leading-snug font-bold text-foreground">
                       <Link

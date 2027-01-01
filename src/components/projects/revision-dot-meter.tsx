@@ -1,5 +1,3 @@
-import { AlertTriangle } from "lucide-react";
-
 import { getRevisionQuotaMeta } from "@/components/projects/contract-status-badge";
 import { cn } from "@/lib/utils";
 
@@ -7,17 +5,19 @@ export interface RevisionDotMeterProps {
   used: number | null | undefined;
   limit: number | null | undefined;
   compact?: boolean;
+  hideLabel?: boolean;
   className?: string;
 }
 
 /**
  * Meteran titik jatah revisi (design.md Bagian 8.3):
- * menampilkan titik terpakai vs sisa (mis. ● ● 2 dari 2 terpakai).
+ * menampilkan titik terpakai vs sisa (mis. ● ● 2 dari 2 terpakai · habis).
  */
 export function RevisionDotMeter({
   used,
   limit,
   compact = false,
+  hideLabel = false,
   className,
 }: RevisionDotMeterProps) {
   const quota = getRevisionQuotaMeta(used, limit);
@@ -30,29 +30,25 @@ export function RevisionDotMeter({
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-muted-foreground">Jatah revisi</span>
-        <div className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              "font-semibold tabular-nums",
-              quota.isExhausted
-                ? "text-destructive"
-                : quota.isNearLimit
-                  ? "text-warning-foreground"
-                  : "text-foreground",
-            )}
-          >
-            {quota.limit !== null
-              ? `${quota.used} dari ${quota.limit} terpakai`
-              : `${quota.used} terpakai`}
-          </span>
-          {quota.isExhausted ? (
-            <span className="inline-flex items-center gap-1 rounded-[6px] bg-[var(--luar-lembut)] px-1.5 py-0.5 text-[10px] font-bold tracking-[-0.01em] text-destructive">
-              <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />
-              Habis
-            </span>
-          ) : null}
-        </div>
+        {!hideLabel ? (
+          <span className="font-medium text-muted-foreground">Jatah revisi</span>
+        ) : null}
+        <span
+          className={cn(
+            "font-semibold tabular-nums",
+            quota.isExhausted
+              ? "text-destructive"
+              : quota.isNearLimit
+                ? "text-amber-800"
+                : "text-foreground",
+          )}
+        >
+          {quota.limit !== null
+            ? quota.isExhausted
+              ? `${quota.used} dari ${quota.limit} terpakai · habis`
+              : `${quota.used} dari ${quota.limit} terpakai`
+            : `${quota.used} terpakai`}
+        </span>
       </div>
 
       {quota.limit !== null ? (

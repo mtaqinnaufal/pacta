@@ -2,7 +2,6 @@
 
 import { Clock, History, Inbox, Mail, MessageSquare, RefreshCw } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -161,26 +160,38 @@ export function AuditHistoryDrawer({
                       : "border-border/75 bg-card hover:bg-muted/35",
                   )}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <Badge
-                      variant="outline"
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
                       className={cn(
-                        "h-5 text-[11px]",
+                        "inline-flex items-center gap-1.5 text-[11px] font-semibold",
                         run.status === "PAUSED_FOR_HUMAN"
-                          ? "border-warning/65 bg-warning/35 text-warning-foreground"
+                          ? "text-amber-800"
                           : run.status === "COMPLETED"
-                            ? "border-success/35 bg-success/10 text-success"
+                            ? "text-success"
                             : run.status === "FAILED"
-                              ? "border-destructive/35 bg-[var(--luar-lembut)] text-destructive"
-                              : "border-primary/35 bg-primary/10 text-primary",
+                              ? "text-destructive"
+                              : "text-primary",
                       )}
                     >
+                      <span
+                        className={cn(
+                          "size-1.5 shrink-0 rounded-full",
+                          run.status === "PAUSED_FOR_HUMAN"
+                            ? "bg-amber-600"
+                            : run.status === "COMPLETED"
+                              ? "bg-success"
+                              : run.status === "FAILED"
+                                ? "bg-destructive"
+                                : "bg-primary",
+                        )}
+                        aria-hidden="true"
+                      />
                       {AGENT_RUN_STATUS_LABELS[run.status]}
-                    </Badge>
-                    <Badge variant="secondary" className="h-5 gap-1 text-[10px]">
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                       {getSourceIcon(runSource)}
                       {CLIENT_REQUEST_SOURCE_LABELS[runSource]}
-                    </Badge>
+                    </span>
                   </div>
 
                   <p className="line-clamp-2 break-words text-xs leading-relaxed text-foreground">

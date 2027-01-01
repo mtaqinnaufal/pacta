@@ -1,6 +1,3 @@
-import { CheckCircle2, FileClock, FileQuestion } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
 import {
   CONTRACT_EMPTY_STATUS_LABEL,
   CONTRACT_STATUS_LABELS,
@@ -13,48 +10,64 @@ type ContractStatusBadgeProps = {
   className?: string;
 };
 
+/**
+ * Penanda status kontrak bergaya editorial (titik + teks semantik tanpa kotak/bingkai),
+ * agar tidak memicu tumpukan kapsul pada kartu proyek dan header detail.
+ */
 export function ContractStatusBadge({
   status,
   className,
 }: ContractStatusBadgeProps) {
   if (status === "ACTIVE_BASELINE") {
     return (
-      <Badge
-        variant="outline"
+      <span
+        data-slot="contract-status-indicator"
         className={cn(
-          "border-success/35 bg-success/10 text-success",
+          "inline-flex items-center gap-1.5 text-[11px] font-semibold text-success",
           className,
         )}
       >
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-success"
+          aria-hidden="true"
+        />
         {CONTRACT_STATUS_LABELS.ACTIVE_BASELINE}
-      </Badge>
+      </span>
     );
   }
 
   if (status === "DRAFT") {
     return (
-      <Badge
-        variant="outline"
+      <span
+        data-slot="contract-status-indicator"
         className={cn(
-          "border-warning/60 bg-warning/35 text-warning-foreground",
+          "inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800",
           className,
         )}
       >
-        <FileClock className="size-3" aria-hidden="true" />
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-amber-600"
+          aria-hidden="true"
+        />
         {CONTRACT_STATUS_LABELS.DRAFT}
-      </Badge>
+      </span>
     );
   }
 
   return (
-    <Badge
-      variant="outline"
-      className={cn("border-border bg-muted/60 text-muted-foreground", className)}
+    <span
+      data-slot="contract-status-indicator"
+      className={cn(
+        "inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground",
+        className,
+      )}
     >
-      <FileQuestion className="size-3" aria-hidden="true" />
+      <span
+        className="size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
+        aria-hidden="true"
+      />
       {CONTRACT_EMPTY_STATUS_LABEL}
-    </Badge>
+    </span>
   );
 }
 

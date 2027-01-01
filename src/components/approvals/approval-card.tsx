@@ -18,7 +18,6 @@ import {
   safeFormatDateTimeWIB,
   type ApprovalListItem,
 } from "@/components/approvals/approval-meta";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { humanizeAuditText } from "@/lib/copy/labels";
@@ -61,38 +60,72 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
       <CardContent className="p-4 sm:p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1 space-y-2.5">
-            {/* Baris badge utama */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className={cn("gap-1 text-[11px]", actionMeta.className)}
+            {/* Baris metadata ringkas bergaya editorial */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-medium",
+                  approval.action_type === "OVERDUE_REMINDER"
+                    ? "text-amber-800"
+                    : "text-primary",
+                )}
               >
-                <ActionIcon className="size-3" aria-hidden="true" />
+                <ActionIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 {actionMeta.label}
-              </Badge>
+              </span>
 
-              <Badge
-                variant="outline"
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+
+              <span
                 data-slot="risk-badge"
-                className={cn("gap-1 text-[11px] font-semibold", riskMeta.className)}
+                className={cn(
+                  "inline-flex items-center gap-1 font-semibold",
+                  approval.risk_level === "HIGH"
+                    ? "text-destructive"
+                    : approval.risk_level === "MEDIUM"
+                      ? "text-amber-800"
+                      : "text-muted-foreground",
+                )}
               >
-                <RiskIcon className="size-3" aria-hidden="true" />
+                <RiskIcon className="size-3 shrink-0" aria-hidden="true" />
                 <span>{riskMeta.label}</span>
-              </Badge>
+              </span>
 
-              <Badge
-                variant="outline"
-                className={cn("text-[11px]", statusMeta.className)}
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 font-medium",
+                  approval.status === "APPROVED"
+                    ? "text-success"
+                    : approval.status === "PENDING_APPROVAL"
+                      ? "text-amber-800"
+                      : approval.status === "REVISED"
+                        ? "text-primary"
+                        : "text-muted-foreground",
+                )}
               >
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    approval.status === "APPROVED"
+                      ? "bg-success"
+                      : approval.status === "PENDING_APPROVAL"
+                        ? "bg-amber-600"
+                        : approval.status === "REVISED"
+                          ? "bg-primary"
+                          : "bg-muted-foreground/50",
+                  )}
+                  aria-hidden="true"
+                />
                 {statusMeta.label}
-              </Badge>
+              </span>
 
-              <Badge
-                variant="outline"
-                className="border-border bg-muted/60 font-mono text-[11px] tabular-nums text-foreground"
-              >
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                 v{approval.version}
-              </Badge>
+              </span>
             </div>
 
             {/* Nama proyek & klien */}

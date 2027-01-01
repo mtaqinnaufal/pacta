@@ -22,7 +22,6 @@ import { toast } from "sonner";
 
 import { CountUp } from "@/components/motion/count-up";
 import { Highlighter } from "@/components/motion/highlighter";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -65,34 +64,36 @@ export interface AuditResultTableProps {
 
 const CLASSIFICATION_META: Record<
   AuditClassification,
-  { label: string; badgeClass: string; cardTint: string }
+  { label: string; dotClass: string; textClass: string; cardTint: string }
 > = {
   IN_SCOPE: {
     label: SCOPE_CLASSIFICATION_LABELS.IN_SCOPE.label,
-    badgeClass: "border-success/35 bg-success/10 text-success",
+    dotClass: "bg-success",
+    textClass: "text-success",
     cardTint: "border-border/80 bg-card",
   },
   REVISION_WITHIN_QUOTA: {
     label: SCOPE_CLASSIFICATION_LABELS.REVISION_WITHIN_QUOTA.label,
-    badgeClass: "border-primary/35 bg-primary/10 text-primary",
+    dotClass: "bg-primary",
+    textClass: "text-primary",
     cardTint: "border-border/80 bg-card",
   },
   OUT_OF_SCOPE_NEW_FEATURE: {
     label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_NEW_FEATURE.label,
-    badgeClass:
-      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    dotClass: "bg-destructive",
+    textClass: "text-destructive",
     cardTint: "border-destructive/25 bg-card",
   },
   OUT_OF_SCOPE_EXCEEDED_REVISION: {
     label: SCOPE_CLASSIFICATION_LABELS.OUT_OF_SCOPE_EXCEEDED_REVISION.label,
-    badgeClass:
-      "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+    dotClass: "bg-destructive",
+    textClass: "text-destructive",
     cardTint: "border-destructive/25 bg-card",
   },
   NEEDS_HUMAN_CLARIFICATION: {
     label: SCOPE_CLASSIFICATION_LABELS.NEEDS_HUMAN_CLARIFICATION.label,
-    badgeClass:
-      "border-warning/75 bg-warning/45 text-warning-foreground",
+    dotClass: "bg-amber-600",
+    textClass: "text-amber-800",
     cardTint: "border-warning/60 bg-card",
   },
 };
@@ -136,27 +137,21 @@ function GroundingBadge({ item }: { item: AuditItem }) {
   const isVerified = item.grounding_verified && !item.grounding_warning;
   if (isVerified) {
     return (
-      <Badge
-        variant="outline"
-        className="border-success/35 bg-success/10 text-[11px] text-success"
-      >
+      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
         <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
         {AUDIT_COPY.verifiedClause}
-      </Badge>
+      </span>
     );
   }
 
   return (
     <div className="space-y-1">
-      <Badge
-        variant="outline"
-        className="h-auto whitespace-normal border-warning/75 bg-warning/40 py-0.5 text-left text-[11px] leading-snug text-warning-foreground"
-      >
+      <span className="inline-flex items-center gap-1 text-[11px] font-semibold leading-snug text-amber-800">
         <ShieldX className="size-3 shrink-0" aria-hidden="true" />
         {AUDIT_COPY.unverifiedClause}
-      </Badge>
+      </span>
       {item.grounding_warning ? (
-        <p className="text-[11px] leading-snug text-warning-foreground">
+        <p className="text-[11px] leading-snug text-amber-900">
           {humanizeApiError(item.grounding_warning, item.grounding_warning)}
         </p>
       ) : null}
@@ -171,15 +166,18 @@ function ClassificationBadge({
 }) {
   const meta = CLASSIFICATION_META[classification];
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        "h-auto w-fit max-w-full whitespace-normal break-words py-0.5 text-xs font-semibold leading-tight",
-        meta.badgeClass,
+        "inline-flex items-center gap-1.5 text-xs font-semibold leading-tight",
+        meta.textClass,
       )}
     >
+      <span
+        className={cn("size-1.5 shrink-0 rounded-full", meta.dotClass)}
+        aria-hidden="true"
+      />
       {meta.label}
-    </Badge>
+    </span>
   );
 }
 
@@ -404,12 +402,9 @@ export function AuditResultTable({
                 ) : null}
               </div>
               {clientRequestStatus ? (
-                <Badge
-                  variant="outline"
-                  className="shrink-0 text-[11px] text-muted-foreground"
-                >
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">
                   {CLIENT_REQUEST_STATUS_LABELS[clientRequestStatus]}
-                </Badge>
+                </span>
               ) : null}
             </div>
           </CardHeader>
@@ -438,17 +433,26 @@ export function AuditResultTable({
                       {/* Baris atas: Status + Biaya */}
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <ClassificationBadge
                               classification={item.classification}
                             />
                             {lowConfidence ? (
-                              <Badge
-                                variant="outline"
-                                className="border-warning/70 bg-warning/35 text-[11px] text-warning-foreground"
-                              >
-                                Cek lagi, Capi agak ragu
-                              </Badge>
+                              <>
+                                <span
+                                  className="text-muted-foreground/60"
+                                  aria-hidden="true"
+                                >
+                                  ·
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800">
+                                  <AlertTriangle
+                                    className="size-3 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  Cek lagi, Capi agak ragu
+                                </span>
+                              </>
                             ) : null}
                           </div>
                           <h3 className="font-heading text-sm font-bold text-foreground sm:text-base">
@@ -495,12 +499,9 @@ export function AuditResultTable({
                               aria-hidden="true"
                             />
                             {item.cited_clause_ref ? (
-                              <Badge
-                                variant="outline"
-                                className="border-primary/25 bg-card text-[11px] font-semibold text-primary"
-                              >
+                              <span className="text-xs font-semibold text-primary">
                                 {item.cited_clause_ref}
-                              </Badge>
+                              </span>
                             ) : (
                               <span className="text-[11px] text-muted-foreground">
                                 Tanpa rujukan pasal

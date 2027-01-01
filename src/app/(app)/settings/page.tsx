@@ -6,7 +6,6 @@ import {
   SettingsForm,
   type SettingsFormValues,
 } from "@/components/settings/settings-form";
-import { Badge } from "@/components/ui/badge";
 import { PAGE_METADATA, SETTINGS_COPY } from "@/lib/copy/labels";
 import { createClient } from "@/lib/supabase/server";
 import type { BankInfo } from "@/types/database";
@@ -82,14 +81,6 @@ export default async function SettingsPage() {
       <PageHeader
         title={SETTINGS_COPY.pageTitle}
         description={SETTINGS_COPY.pageDescription}
-        actions={
-          <Badge
-            variant="outline"
-            className="h-7 rounded-full px-3 text-xs text-muted-foreground"
-          >
-            IDR · WIB
-          </Badge>
-        }
       />
 
       <SettingsForm initialValues={initialValues} />

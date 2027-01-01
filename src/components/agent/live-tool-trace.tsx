@@ -15,7 +15,6 @@ import {
   Wrench,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -267,12 +266,9 @@ function ToolCallCard({
 
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className="h-5 px-1.5 font-mono text-[10px] text-muted-foreground"
-              >
+              <span className="font-mono text-[11px] font-semibold text-muted-foreground">
                 #{toolCall.step_order}
-              </Badge>
+              </span>
               <code className="break-words font-mono text-xs font-semibold text-foreground">
                 {toolCall.tool_name}
               </code>
@@ -284,17 +280,15 @@ function ToolCallCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0">
-          <Badge
-            variant="outline"
+          <span
             className={cn(
-              "h-5 text-[10px]",
-              isSuccess
-                ? "border-success/35 bg-success/10 text-success"
-                : "border-destructive/35 bg-destructive/10 text-destructive",
+              "font-mono text-[11px] font-semibold",
+              isSuccess ? "text-success" : "text-destructive",
             )}
           >
             {isSuccess ? "SUCCESS" : "FAILED"}
-          </Badge>
+          </span>
+          <span className="text-muted-foreground/50" aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
             <Clock className="size-3 shrink-0" aria-hidden="true" />
             {toolCall.duration_ms !== null && toolCall.duration_ms !== undefined
@@ -444,11 +438,23 @@ export function LiveToolTrace({
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="outline"
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span
               data-slot="agent-run-status-badge"
-              className={cn("h-6 gap-1.5 px-2.5 font-mono text-[11px]", statusMeta.className)}
+              className={cn(
+                "inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold",
+                status === "PAUSED_FOR_HUMAN" || status === "REVISED"
+                  ? "text-amber-800"
+                  : status === "COMPLETED"
+                    ? "text-success"
+                    : status === "FAILED" || status === "PARTIAL_FAILED"
+                      ? "text-destructive"
+                      : status === "PLANNING" ||
+                          status === "EXECUTING_TOOLS" ||
+                          status === "APPROVED_EXECUTING"
+                        ? "text-primary"
+                        : "text-muted-foreground",
+              )}
             >
               {statusMeta.icon === "spinner" ? (
                 <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -460,15 +466,12 @@ export function LiveToolTrace({
                 <AlertCircle className="size-3" aria-hidden="true" />
               ) : null}
               {statusMeta.label}
-            </Badge>
-
-            <Badge
-              variant="outline"
-              className="h-6 gap-1 px-2 font-mono text-[11px] tabular-nums text-muted-foreground"
-            >
+            </span>
+            <span className="text-muted-foreground/50" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted-foreground">
               <Clock className="size-3" aria-hidden="true" />
               {formatDurationCompact(effectiveDurationMs)}
-            </Badge>
+            </span>
           </div>
         </div>
 

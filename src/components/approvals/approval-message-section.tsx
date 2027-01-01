@@ -7,7 +7,6 @@ import {
   TONE_LABEL_MAP,
   TONE_META,
 } from "@/components/approvals/approval-meta";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -217,20 +216,22 @@ export function ApprovalMessageSection({
                       {clientEmail ? ` <${clientEmail}>` : ""}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <Badge
-                      variant="outline"
-                      className="border-primary/25 bg-card text-[11px] text-primary"
-                    >
-                      {TONE_LABEL_MAP[selectedTone]}
-                    </Badge>
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span className="font-medium text-primary">
+                      Gaya {TONE_LABEL_MAP[selectedTone]}
+                    </span>
                     {isMessageDirty ? (
-                      <Badge
-                        variant="outline"
-                        className="border-warning/70 bg-warning/35 text-[10px] text-warning-foreground"
-                      >
-                        Disunting manual
-                      </Badge>
+                      <>
+                        <span
+                          className="text-muted-foreground/60"
+                          aria-hidden="true"
+                        >
+                          ·
+                        </span>
+                        <span className="font-semibold text-amber-800">
+                          Disunting manual
+                        </span>
+                      </>
                     ) : null}
                   </div>
                 </div>
@@ -337,9 +338,9 @@ export function ApprovalMessageSection({
                   {clientEmail ? ` <${clientEmail}>` : ""}
                 </span>
                 {readOnlyTone ? (
-                  <Badge variant="outline" className="bg-card text-[11px]">
+                  <span className="text-[11px] font-medium text-muted-foreground">
                     Gaya: {TONE_LABEL_MAP[readOnlyTone]}
-                  </Badge>
+                  </span>
                 ) : null}
               </div>
               <div className="space-y-3 p-4">

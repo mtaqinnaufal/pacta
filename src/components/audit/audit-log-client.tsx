@@ -15,7 +15,6 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Capi } from "@/components/mascot/capi";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -46,32 +45,42 @@ const ACTOR_META: Record<
   AuditActorType,
   {
     label: string;
-    badgeClass: string;
+    activeClass: string;
+    textClass: string;
+    dotClass: string;
     iconBg: string;
     icon: typeof User;
   }
 > = {
   AI_AGENT: {
     label: AUDIT_ACTOR_LABELS.AI_AGENT,
-    badgeClass: "border-primary/30 bg-accent text-accent-foreground",
+    activeClass: "border-primary/40 bg-accent text-accent-foreground",
+    textClass: "text-primary",
+    dotClass: "bg-primary",
     iconBg: "bg-accent text-primary ring-1 ring-primary/25",
     icon: Sparkles,
   },
   HUMAN_USER: {
     label: AUDIT_ACTOR_LABELS.HUMAN_USER,
-    badgeClass: "border-success/35 bg-success/10 text-success",
+    activeClass: "border-success/40 bg-success/10 text-success",
+    textClass: "text-success",
+    dotClass: "bg-success",
     iconBg: "bg-primary text-primary-foreground",
     icon: User,
   },
   CLIENT_PORTAL: {
     label: AUDIT_ACTOR_LABELS.CLIENT_PORTAL,
-    badgeClass: "border-warning/75 bg-warning/35 text-warning-foreground",
+    activeClass: "border-warning/75 bg-warning/35 text-warning-foreground",
+    textClass: "text-amber-800",
+    dotClass: "bg-amber-600",
     iconBg: "bg-warning/75 text-warning-foreground",
     icon: Building2,
   },
   SYSTEM: {
     label: AUDIT_ACTOR_LABELS.SYSTEM,
-    badgeClass: "border-border bg-muted text-muted-foreground",
+    activeClass: "border-border bg-muted text-foreground",
+    textClass: "text-muted-foreground",
+    dotClass: "bg-muted-foreground/60",
     iconBg: "bg-muted text-muted-foreground",
     icon: ShieldCheck,
   },
@@ -299,11 +308,10 @@ export function AuditLogClient({
                     }
                     aria-pressed={active}
                     className={cn(
-                      "inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border px-3 py-1 text-xs font-medium transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      meta.badgeClass,
-                      actorFilter !== "ALL" && !active
-                        ? "opacity-45 hover:opacity-80"
-                        : "opacity-100",
+                      "inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border px-3 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      active
+                        ? meta.activeClass
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <Icon className="size-3" aria-hidden="true" />
@@ -400,24 +408,34 @@ export function AuditLogClient({
 
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div className="min-w-0 space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Badge
-                                  variant="outline"
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                <span
                                   className={cn(
-                                    "text-[11px] font-semibold",
-                                    actorStyle.badgeClass,
+                                    "font-semibold",
+                                    actorStyle.textClass,
                                   )}
                                 >
                                   {actorStyle.label}
-                                </Badge>
+                                </span>
                                 {log.project_name ? (
-                                  <Badge
-                                    variant="secondary"
-                                    className="max-w-full truncate text-[11px] font-medium"
-                                  >
-                                    {log.project_name}
-                                  </Badge>
+                                  <>
+                                    <span
+                                      className="text-muted-foreground/60"
+                                      aria-hidden="true"
+                                    >
+                                      ·
+                                    </span>
+                                    <span className="max-w-full truncate font-medium text-foreground/80">
+                                      {log.project_name}
+                                    </span>
+                                  </>
                                 ) : null}
+                                <span
+                                  className="text-muted-foreground/60"
+                                  aria-hidden="true"
+                                >
+                                  ·
+                                </span>
                                 <span className="text-[11px] tabular-nums text-muted-foreground">
                                   {formatTimeWIB(log.created_at)}
                                 </span>
