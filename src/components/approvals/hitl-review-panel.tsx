@@ -8,30 +8,22 @@ import {
   ArrowLeft,
   ArrowRight,
   Ban,
-  Calendar,
-  Check,
   CheckCircle2,
-  Clock,
   ExternalLink,
-  FileText,
   GitBranch,
-  History,
-  Info,
   Loader2,
-  MessageSquareQuote,
+  Mail,
   PauseCircle,
   RefreshCw,
-  RotateCcw,
+  Send,
   ShieldAlert,
   ShieldCheck,
-  ShieldX,
-  Sparkles,
-  Trash2,
-  Wallet,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ApprovalEvidenceSection } from "@/components/approvals/approval-evidence-section";
+import { ApprovalExecutionResult } from "@/components/approvals/approval-execution-result";
+import { ApprovalMessageSection } from "@/components/approvals/approval-message-section";
 import {
   ACTION_TYPE_META,
   APPROVAL_STATUS_META,
@@ -44,17 +36,11 @@ import {
   safeFormatDateTimeWIB,
   safeFormatDateWIB,
   TONE_LABEL_MAP,
-  TONE_META,
 } from "@/components/approvals/approval-meta";
+import { ApprovalPricingSection } from "@/components/approvals/approval-pricing-section";
+import { CapiThinking } from "@/components/mascot/capi-thinking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -63,21 +49,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
   APPROVAL_COPY,
-  AUDIT_COPY,
-  EXECUTION_STEP_STATUS_LABELS,
+  CAPI_THINKING_COPY,
   humanizeApiError,
 } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
@@ -94,7 +71,6 @@ import type {
   AgentToolLog,
   ApprovalRequest,
   ContractClause,
-  ExecutionStepStatus,
   Project,
   ToneKey,
 } from "@/types/database";
@@ -108,8 +84,6 @@ export interface HitlReviewPanelProps {
   versionHistory: ApprovalRequest[];
 }
 
-const MAX_SUBJECT_LENGTH = 200;
-const MAX_BODY_LENGTH = 5000;
 const MIN_FEEDBACK_LENGTH = 10;
 const MAX_FEEDBACK_LENGTH = 2000;
 const MAX_DISMISS_REASON_LENGTH = 1000;
@@ -131,40 +105,6 @@ function pickInitialTone(approval: ApprovalRequest): ToneKey {
   return "professional";
 }
 
-function getExecutionStatusBadge(status: ExecutionStepStatus) {
-  if (status === "SUCCESS") {
-    return (
-      <Badge
-        variant="outline"
-        className="shrink-0 gap-1 border-success/35 bg-success/10 text-[11px] text-success"
-      >
-        <CheckCircle2 className="size-3" aria-hidden="true" />
-        {EXECUTION_STEP_STATUS_LABELS.SUCCESS}
-      </Badge>
-    );
-  }
-  if (status === "FAILED") {
-    return (
-      <Badge
-        variant="outline"
-        className="shrink-0 gap-1 border-destructive/35 bg-[var(--luar-lembut)] text-[11px] text-destructive"
-      >
-        <XCircle className="size-3" aria-hidden="true" />
-        {EXECUTION_STEP_STATUS_LABELS.FAILED}
-      </Badge>
-    );
-  }
-  return (
-    <Badge
-      variant="outline"
-      className="shrink-0 gap-1 border-warning/65 bg-warning/35 text-[11px] text-warning-foreground"
-    >
-      <Clock className="size-3" aria-hidden="true" />
-      {EXECUTION_STEP_STATUS_LABELS.PENDING}
-    </Badge>
-  );
-}
-
 export function HitlReviewPanel({
   initialApproval,
   project,
@@ -182,7 +122,6 @@ export function HitlReviewPanel({
   const [prevVersionHistory, setPrevVersionHistory] =
     useState<ApprovalRequest[]>(versionHistory);
 
-  // Sinkronkan state lokal saat server props berubah (defensif terhadap <Activity> / Router Cache).
   if (prevInitialApproval !== initialApproval) {
     setPrevInitialApproval(initialApproval);
     setApproval(initialApproval);
@@ -223,7 +162,6 @@ export function HitlReviewPanel({
 
   const initialTone = useMemo(() => pickInitialTone(approval), [approval]);
 
-  // State editor interaktif
   const [lineItems, setLineItems] = useState<LineItemEdit[]>(proposedLineItems);
   const [discountType, setDiscountType] = useState<DiscountType>(
     initialDiscount.discountType,
@@ -236,7 +174,6 @@ export function HitlReviewPanel({
   const [newDeadlineDate, setNewDeadlineDate] =
     useState<string>(proposedDeadlineDate);
 
-  // Tone switcher & message editor state
   const [selectedTone, setSelectedTone] = useState<ToneKey>(initialTone);
   const [subject, setSubject] = useState<string>(
     toneDrafts[initialTone].subject,
@@ -244,7 +181,6 @@ export function HitlReviewPanel({
   const [body, setBody] = useState<string>(toneDrafts[initialTone].body);
   const [pendingTone, setPendingTone] = useState<ToneKey | null>(null);
 
-  // Submission locks (anti klik ganda sinkron AC-4)
   const submittingRef = useRef(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
@@ -252,7 +188,7 @@ export function HitlReviewPanel({
   const [isRetrying, setIsRetrying] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Dialog Reject with Feedback & Dismiss
+  const [confirmApproveOpen, setConfirmApproveOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -264,27 +200,24 @@ export function HitlReviewPanel({
   const isChangeOrder = approval.action_type === "CHANGE_ORDER";
   const isAnySubmitting = isApproving || isRejecting || isDismissing;
 
-  // Cek apakah subjek atau isi pesan sudah diubah manual dari draf nada aktif
   const isMessageDirty = useMemo(() => {
     const activeDraft = toneDrafts[selectedTone];
     return subject !== activeDraft.subject || body !== activeDraft.body;
   }, [body, selectedTone, subject, toneDrafts]);
 
-  // Parsing nilai diskon aman
   const numericDiscountValue = useMemo(() => {
     if (discountType === "NONE") return 0;
     const cleaned = discountValueInput.replace(/[^\d.,]/g, "").replace(",", ".");
     if (!cleaned) return 0;
     const parsed = Number(cleaned);
     if (!Number.isFinite(parsed) || parsed < 0) return 0;
-    return discountType === "PERCENT" ? Math.min(100, parsed) : Math.round(parsed);
+    return discountType === "PERCENT"
+      ? Math.min(100, parsed)
+      : Math.round(parsed);
   }, [discountType, discountValueInput]);
 
-  // Kalkulasi real-time deterministik menggunakan helper bersama backend (AC-2)
   const proposedTotals = useMemo(() => {
-    if (!isChangeOrder) {
-      return null;
-    }
+    if (!isChangeOrder) return null;
     return calculateApprovalTotals({
       lineItems: proposedLineItems,
       discountType: initialDiscount.discountType,
@@ -298,9 +231,7 @@ export function HitlReviewPanel({
   ]);
 
   const liveTotals = useMemo(() => {
-    if (!isChangeOrder) {
-      return null;
-    }
+    if (!isChangeOrder) return null;
     return calculateApprovalTotals({
       lineItems,
       discountType,
@@ -372,14 +303,12 @@ export function HitlReviewPanel({
       ? proposedObj.summary.trim()
       : null;
 
-  // Cari versi anak (bila status REVISED)
   const childVersion = useMemo(() => {
     const directChild = versions.find(
       (item) => item.parent_approval_id === approval.id,
     );
     if (directChild) return directChild;
-    const higher = versions.find((item) => item.version > approval.version);
-    return higher ?? null;
+    return versions.find((item) => item.version > approval.version) ?? null;
   }, [approval.id, approval.version, versions]);
 
   const proposedTotalIdr = Math.max(0, Math.round(approval.total_amount_idr));
@@ -404,7 +333,6 @@ export function HitlReviewPanel({
         ? AlertTriangle
         : ShieldCheck;
 
-  // Handler pergantian nada instan (< 100 ms, 0 API call)
   function applyToneSwitch(targetTone: ToneKey) {
     const nextDraft = toneDrafts[targetTone];
     setSelectedTone(targetTone);
@@ -425,7 +353,6 @@ export function HitlReviewPanel({
     applyToneSwitch(targetTone);
   }
 
-  // Handler edit line items
   function handleLineItemChange(
     itemId: string,
     field: "estimated_hours" | "hourly_rate_idr",
@@ -488,11 +415,8 @@ export function HitlReviewPanel({
     }
   }
 
-  // 1. Approve & Execute (AC-4 idempotent lock: useRef + state)
-  async function handleApprove() {
-    if (submittingRef.current || isAnySubmitting || !isPending) {
-      return;
-    }
+  function handleOpenApproveConfirm() {
+    if (submittingRef.current || isAnySubmitting || !isPending) return;
 
     const trimmedSubject = subject.trim();
     const trimmedBody = body.trim();
@@ -511,6 +435,19 @@ export function HitlReviewPanel({
       toast.error("Minimal satu item tambahan kerja diperlukan.");
       return;
     }
+
+    setActionError(null);
+    setConfirmApproveOpen(true);
+  }
+
+  async function handleApprove() {
+    if (submittingRef.current || isAnySubmitting || !isPending) {
+      return;
+    }
+
+    const trimmedSubject = subject.trim();
+    const trimmedBody = body.trim();
+    if (!trimmedSubject || !trimmedBody) return;
 
     submittingRef.current = true;
     setIsApproving(true);
@@ -554,6 +491,7 @@ export function HitlReviewPanel({
           "Usulan ini sudah diproses sebelumnya.",
         );
         setActionError(msg);
+        setConfirmApproveOpen(false);
         toast.info(msg);
         await refreshApprovalFromServer();
         router.refresh();
@@ -572,7 +510,12 @@ export function HitlReviewPanel({
           item.id === data.approval!.id ? data.approval! : item,
         ),
       );
-      toast.success("Disetujui! Hasil pengiriman ditampilkan di samping.");
+      setConfirmApproveOpen(false);
+      window.dispatchEvent(
+        new CustomEvent("pacta:approvals-updated", { detail: { delta: -1 } }),
+      );
+      toast.success("Disetujui! Semua hasil pengiriman sudah tercatat.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
       router.refresh();
     } catch (error) {
       const message =
@@ -580,6 +523,7 @@ export function HitlReviewPanel({
           ? humanizeApiError(error.message)
           : "Terjadi kendala saat mengirim persetujuan.";
       setActionError(message);
+      setConfirmApproveOpen(false);
       toast.error(message);
     } finally {
       submittingRef.current = false;
@@ -587,14 +531,13 @@ export function HitlReviewPanel({
     }
   }
 
-  // 2. Reject with Feedback (AC-3)
   async function handleRejectSubmit() {
     if (submittingRef.current || isAnySubmitting || !isPending) return;
 
     const trimmed = feedbackText.trim();
     if (trimmed.length < MIN_FEEDBACK_LENGTH) {
       setFeedbackError(
-        `Umpan balik revisi minimal ${MIN_FEEDBACK_LENGTH} karakter (saat ini ${trimmed.length}).`,
+        `Catatan perbaikan minimal ${MIN_FEEDBACK_LENGTH} karakter (saat ini ${trimmed.length}).`,
       );
       return;
     }
@@ -618,8 +561,10 @@ export function HitlReviewPanel({
       };
 
       if (response.status === 409) {
-        const msg =
-          data.error ?? "Permintaan sudah diputuskan dan tidak dapat direvisi.";
+        const msg = humanizeApiError(
+          data.error,
+          "Usulan ini sudah diputuskan sebelumnya.",
+        );
         setFeedbackError(msg);
         toast.info(msg);
         await refreshApprovalFromServer();
@@ -655,7 +600,6 @@ export function HitlReviewPanel({
     }
   }
 
-  // 3. Dismiss permanently
   async function handleDismissConfirm() {
     if (submittingRef.current || isAnySubmitting || !isPending) return;
 
@@ -668,9 +612,7 @@ export function HitlReviewPanel({
       const response = await fetch(`/api/approvals/${approval.id}/dismiss`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          trimmedReason ? { reason: trimmedReason } : {},
-        ),
+        body: JSON.stringify(trimmedReason ? { reason: trimmedReason } : {}),
       });
 
       const data = (await response.json()) as {
@@ -679,9 +621,10 @@ export function HitlReviewPanel({
       };
 
       if (response.status === 409) {
-        const msg =
-          data.error ??
-          "Permintaan sudah diputuskan dan tidak dapat dibatalkan.";
+        const msg = humanizeApiError(
+          data.error,
+          "Usulan sudah diputuskan dan tidak dapat dibuang.",
+        );
         toast.info(msg);
         setDismissDialogOpen(false);
         await refreshApprovalFromServer();
@@ -690,7 +633,9 @@ export function HitlReviewPanel({
       }
 
       if (!response.ok || !data.approval) {
-        throw new Error(data.error ?? "Gagal membatalkan permintaan.");
+        throw new Error(
+          humanizeApiError(data.error, "Belum bisa membuang usulan ini."),
+        );
       }
 
       setApproval(data.approval);
@@ -700,13 +645,16 @@ export function HitlReviewPanel({
         ),
       );
       setDismissDialogOpen(false);
+      window.dispatchEvent(
+        new CustomEvent("pacta:approvals-updated", { detail: { delta: -1 } }),
+      );
       toast.success("Usulan dibuang. Tidak ada yang terkirim ke klien.");
       router.refresh();
     } catch (error) {
       const message =
         error instanceof Error
-          ? error.message
-          : "Terjadi kesalahan saat membatalkan permintaan.";
+          ? humanizeApiError(error.message)
+          : "Terjadi kendala saat membuang usulan.";
       setActionError(message);
       toast.error(message);
     } finally {
@@ -715,7 +663,6 @@ export function HitlReviewPanel({
     }
   }
 
-  // Retry langkah F4 yang gagal
   async function handleRetryFailedSteps() {
     if (isRetrying) return;
     setIsRetrying(true);
@@ -769,25 +716,30 @@ export function HitlReviewPanel({
       : null;
 
   return (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        "mx-auto max-w-4xl space-y-6",
+        isPending && "pb-44 md:pb-28",
+      )}
+    >
       {/* Header navigasi & metadata */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="ghost" size="sm" className="-ml-2 gap-1.5">
             <Link href="/approvals">
               <ArrowLeft className="size-4" aria-hidden="true" />
-              Kembali ke Antrean
+              Kembali ke Perlu disetujui
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="gap-1.5">
             <Link href={`/projects/${project.id}`}>
-              Buka Proyek
+              Buka proyek
               <ExternalLink className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         </div>
 
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge
@@ -799,7 +751,10 @@ export function HitlReviewPanel({
               <Badge
                 variant="outline"
                 data-slot="detail-risk-badge"
-                className={cn("gap-1 text-[11px] font-semibold", riskMeta.className)}
+                className={cn(
+                  "gap-1 text-[11px] font-semibold",
+                  riskMeta.className,
+                )}
               >
                 <RiskIcon className="size-3" aria-hidden="true" />
                 {riskMeta.label}
@@ -819,7 +774,7 @@ export function HitlReviewPanel({
               </Badge>
             </div>
 
-            <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl break-words">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground break-words sm:text-3xl">
               {project.name}
             </h1>
             <p className="text-xs text-muted-foreground sm:text-sm">
@@ -840,15 +795,14 @@ export function HitlReviewPanel({
             </p>
           </div>
 
-          {/* Pill Switcher Riwayat Versi */}
           {versions.length > 1 ? (
             <div
               data-slot="version-switcher"
-              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card p-1.5"
+              className="flex flex-wrap items-center gap-1.5 rounded-[14px] border border-border bg-card p-1.5"
             >
               <span className="flex items-center gap-1 px-1.5 text-[11px] font-medium text-muted-foreground">
                 <GitBranch className="size-3.5" aria-hidden="true" />
-                Riwayat Versi:
+                Versi:
               </span>
               {versions.map((ver) => {
                 const isCurrent = ver.id === approval.id;
@@ -860,7 +814,7 @@ export function HitlReviewPanel({
                     aria-current={isCurrent ? "page" : undefined}
                     data-slot={`version-pill-v${ver.version}`}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
+                      "inline-flex items-center gap-1 rounded-[10px] px-2.5 py-1 text-xs font-medium tabular-nums transition-colors",
                       isCurrent
                         ? "bg-primary text-primary-foreground shadow-xs"
                         : "bg-muted/70 text-foreground/80 hover:bg-accent hover:text-accent-foreground",
@@ -870,7 +824,9 @@ export function HitlReviewPanel({
                     <span
                       className={cn(
                         "hidden text-[10px] sm:inline",
-                        isCurrent ? "text-primary-foreground/85" : "text-muted-foreground",
+                        isCurrent
+                          ? "text-primary-foreground/85"
+                          : "text-muted-foreground",
                       )}
                     >
                       ({verStatus.shortLabel})
@@ -883,1068 +839,364 @@ export function HitlReviewPanel({
         </div>
       </div>
 
-      {/* Split Review View */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* ================= PANEL KIRI: BUKTI & DAMPAK (5 kolom) ================= */}
-        <div className="min-w-0 space-y-4 lg:col-span-5">
-          {/* Banner menunggu keputusan */}
-          {isPending ? (
-            <div
-              role="status"
-              data-slot="paused-for-human-banner"
-              className="rounded-[18px] border border-warning/70 bg-warning/30 p-4 text-warning-foreground"
-            >
-              <div className="flex items-start gap-3">
-                <PauseCircle
-                  className="mt-0.5 size-5 shrink-0"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-semibold">
-                    {APPROVAL_COPY.waitingBannerTitle}
-                  </p>
-                  <p className="text-xs leading-relaxed">
-                    {APPROVAL_COPY.waitingBannerDescription}
-                  </p>
-                </div>
-              </div>
+      {/* Banner status sesuai kondisi saat ini */}
+      {isPending ? (
+        <div
+          role="status"
+          data-slot="paused-for-human-banner"
+          className="rounded-[18px] border border-warning/75 bg-warning/25 p-4 text-warning-foreground"
+        >
+          <div className="flex items-start gap-3">
+            <PauseCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-heading text-sm font-bold">
+                {APPROVAL_COPY.waitingBannerTitle}
+              </p>
+              <p className="text-xs leading-relaxed">
+                {APPROVAL_COPY.waitingBannerDescription}
+              </p>
             </div>
-          ) : null}
+          </div>
+        </div>
+      ) : null}
 
-          {/* Callout riwayat revisi (v > 1) */}
-          {approval.version > 1 && (appliedFeedback || revisionNotes) ? (
-            <Card
-              data-slot="revision-callout"
-              className="border border-primary/30 bg-accent/45 ring-0"
+      {approval.status === "APPROVED" ? (
+        <ApprovalExecutionResult
+          decidedAt={approval.decided_at}
+          portalAccessToken={project.portal_access_token}
+          steps={executionInfo.steps}
+          hasFailed={executionInfo.hasFailed}
+          allPending={executionInfo.allPending}
+          isRetrying={isRetrying}
+          onRetryFailedSteps={handleRetryFailedSteps}
+        />
+      ) : null}
+
+      {approval.status === "REVISED" ? (
+        <div className="flex flex-col gap-3 rounded-[18px] border border-primary/30 bg-accent/55 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-1">
+            <p className="font-heading text-sm font-bold text-primary">
+              Versi ini sudah diminta diperbaiki
+            </p>
+            <p className="text-xs leading-relaxed text-foreground/90 break-words">
+              {approval.human_feedback
+                ? `Catatanmu: "${approval.human_feedback}"`
+                : "Versi lebih baru sudah dibuat dari usulan ini."}
+            </p>
+          </div>
+          {childVersion ? (
+            <Button
+              asChild
+              size="sm"
+              className="h-10 shrink-0 rounded-full px-4 gap-1.5"
             >
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 font-heading text-sm font-semibold text-primary">
-                  <History className="size-4 shrink-0" aria-hidden="true" />
-                  Catatan perbaikan (v{approval.version})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-xs leading-relaxed">
-                {appliedFeedback ? (
-                  <div className="rounded-[12px] border border-primary/20 bg-card/90 p-2.5">
-                    <p className="mb-1 text-xs font-semibold text-muted-foreground">
-                      Catatanmu pada v{approval.version - 1}
-                    </p>
-                    <p className="break-words text-foreground">
-                      &ldquo;{appliedFeedback}&rdquo;
-                    </p>
-                  </div>
-                ) : null}
-                {revisionNotes ? (
-                  <div>
-                    <p className="mb-0.5 text-xs font-semibold text-muted-foreground">
-                      Yang sudah diubah
-                    </p>
-                    <p className="break-words text-foreground/90">
-                      {revisionNotes}
-                    </p>
-                  </div>
-                ) : null}
-              </CardContent>
-            </Card>
+              <Link href={`/approvals/${childVersion.id}`}>
+                Buka versi v{childVersion.version}
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </Button>
           ) : null}
+        </div>
+      ) : null}
 
-          {/* Hasil pengiriman (muncul saat APPROVED) */}
-          {approval.status === "APPROVED" ? (
-            <Card
-              data-slot="execution-status-card"
-              className="border border-border/80 ring-0"
-            >
-              <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
-                    <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
-                      <Sparkles
-                        className="size-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      {APPROVAL_COPY.executionCardTitle}
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      {APPROVAL_COPY.executionCardDescription}
-                    </CardDescription>
-                  </div>
-                  {executionInfo.hasFailed ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleRetryFailedSteps}
-                      disabled={isRetrying}
-                      className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10"
-                    >
-                      {isRetrying ? (
-                        <Loader2
-                          className="size-3.5 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <RefreshCw className="size-3.5" aria-hidden="true" />
-                      )}
-                      {APPROVAL_COPY.retryButton}
-                    </Button>
-                  ) : null}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {executionInfo.allPending ? (
-                  <div className="flex items-start gap-2 rounded-[14px] border border-border bg-muted/45 p-3 text-xs text-muted-foreground">
-                    <Info
-                      className="mt-0.5 size-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <p className="leading-relaxed">
-                      {APPROVAL_COPY.executionPendingNote}
-                    </p>
-                  </div>
-                ) : null}
+      {approval.status === "REJECTED" ? (
+        <div className="rounded-[18px] border border-border bg-muted/45 p-4">
+          <p className="font-heading text-sm font-bold text-foreground">
+            Usulan dibuang — tidak ada yang terkirim ke klien
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-words">
+            {approval.human_feedback || "Dibatalkan tanpa alasan tambahan."}
+          </p>
+        </div>
+      ) : null}
 
-                <ul className="space-y-2" data-slot="execution-steps-list">
-                  {executionInfo.steps.map((step) => (
-                    <li
-                      key={step.key}
-                      data-slot={`execution-step-${step.key}`}
-                      className="rounded-[14px] border border-border/70 bg-card p-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-xs font-medium text-foreground">
-                            {step.label}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
-                            {step.description}
-                          </p>
-                        </div>
-                        {getExecutionStatusBadge(step.status)}
-                      </div>
-                      {step.errorMessage ? (
-                        <p className="mt-2 rounded-md bg-[var(--luar-lembut)] px-2.5 py-1.5 text-[11px] text-destructive break-words">
-                          {humanizeApiError(step.errorMessage, step.errorMessage)}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          ) : null}
+      {/* 3 Bagian Berurutan sesuai design.md Bagian 8.6 */}
+      <ApprovalEvidenceSection
+        isChangeOrder={isChangeOrder}
+        version={approval.version}
+        appliedFeedback={appliedFeedback}
+        revisionNotes={revisionNotes}
+        revisionSummary={revisionSummary}
+        citedEvidence={citedEvidence}
+        contractClauses={contractClauses}
+        agentRun={agentRun}
+        toolLogs={toolLogs}
+        invoiceNumber={invoiceNumber}
+        invoiceDueDate={invoiceDueDate}
+        overdueDays={overdueDays}
+        reminderCount={reminderCount}
+      />
 
-          {/* Perbandingan Dampak Finansial */}
-          <Card className="border border-border/80 ring-0">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
-                <Wallet className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                Perbandingan Dampak Finansial
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {isChangeOrder
-                  ? "Hitungan awal Capi dibandingkan dengan angka akhir setelah kamu cek."
-                  : "Nominal tagihan mengikuti dokumen kontrak yang berlaku."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isChangeOrder && liveTotals && proposedTotals ? (
-                <>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-lg border border-border/70 bg-muted/35 p-3">
-                      <p className="text-[11px] font-medium text-muted-foreground uppercase">
-                        Usulan Awal Agen
-                      </p>
-                      <p
-                        data-slot="proposed-total-idr"
-                        className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground"
-                      >
-                        {formatRupiah(proposedTotals.finalTotalAmountIdr)}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                        {proposedTotals.totalHours} jam · +
-                        {proposedTotals.addedWorkdays} hari kerja
-                      </p>
-                    </div>
+      <ApprovalPricingSection
+        isPending={isPending}
+        isChangeOrder={isChangeOrder}
+        isAnySubmitting={isAnySubmitting}
+        lineItems={lineItems}
+        discountType={discountType}
+        discountValueInput={discountValueInput}
+        numericDiscountValue={numericDiscountValue}
+        newDeadlineDate={newDeadlineDate}
+        proposedDeadlineDate={proposedDeadlineDate}
+        currentProjectDeadline={currentProjectDeadline}
+        proposedTotals={proposedTotals}
+        liveTotals={liveTotals}
+        finalTotalsReadOnly={finalTotalsReadOnly}
+        proposedTotalIdr={proposedTotalIdr}
+        displayedFinalTotalIdr={displayedFinalTotalIdr}
+        deltaTotalIdr={deltaTotalIdr}
+        onLineItemChange={handleLineItemChange}
+        onRemoveLineItem={handleRemoveLineItem}
+        onDiscountTypeChange={handleDiscountTypeChange}
+        onDiscountValueChange={setDiscountValueInput}
+        onNewDeadlineChange={setNewDeadlineDate}
+      />
 
-                    <div className="rounded-lg border border-primary/35 bg-primary/6 p-3">
-                      <p className="text-[11px] font-medium text-primary uppercase">
-                        {isPending ? "Total Final Anda" : "Total Final Disetujui"}
-                      </p>
-                      <p
-                        data-slot="final-total-idr"
-                        className="mt-1 font-heading text-lg font-semibold tabular-nums text-foreground"
-                      >
-                        {formatRupiah(displayedFinalTotalIdr)}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                        {isPending
-                          ? `${liveTotals.totalHours} jam · +${liveTotals.addedWorkdays} hari kerja`
-                          : finalTotalsReadOnly
-                            ? `${finalTotalsReadOnly.totals.totalHours} jam · +${finalTotalsReadOnly.totals.addedWorkdays} hari kerja`
-                            : "—"}
-                      </p>
-                    </div>
-                  </div>
+      <ApprovalMessageSection
+        isPending={isPending}
+        isAnySubmitting={isAnySubmitting}
+        clientName={project.client_name}
+        clientEmail={project.client_email}
+        selectedTone={selectedTone}
+        pendingTone={pendingTone}
+        isMessageDirty={isMessageDirty}
+        subject={subject}
+        body={body}
+        readOnlyMessage={readOnlyMessage}
+        readOnlyTone={approval.selected_tone}
+        actionError={actionError}
+        onToneClick={handleToneClick}
+        onConfirmToneOverwrite={applyToneSwitch}
+        onCancelToneOverwrite={() => setPendingTone(null)}
+        onSubjectChange={setSubject}
+        onBodyChange={setBody}
+      />
 
-                  <div className="space-y-2 rounded-lg border border-border/70 bg-card p-3 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Subtotal item</span>
-                      <span className="font-medium tabular-nums text-foreground">
-                        {formatRupiah(
-                          isPending
-                            ? liveTotals.subtotalBeforeDiscountIdr
-                            : (finalTotalsReadOnly?.totals
-                                .subtotalBeforeDiscountIdr ?? 0),
-                        )}
+      {/* Bar Aksi Menempel di Bawah saat PENDING_APPROVAL */}
+      {isPending ? (
+        <div
+          data-slot="sticky-approval-bar"
+          className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 px-3 sm:px-6 md:bottom-4"
+        >
+          <div className="mx-auto flex max-w-4xl flex-col gap-2.5 rounded-[20px] border border-border/90 bg-card/95 px-4 py-3 shadow-lg backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-baseline justify-between gap-2 sm:block">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Total akhir
+                {isChangeOrder && liveTotals
+                  ? ` · +${liveTotals.addedWorkdays} hari kerja`
+                  : ""}
+              </p>
+              <p className="font-heading text-lg font-extrabold tabular-nums text-primary sm:text-xl">
+                {formatRupiah(displayedFinalTotalIdr)}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-slot="dismiss-approval-btn"
+                disabled={isAnySubmitting}
+                onClick={() => setDismissDialogOpen(true)}
+                className="h-10 gap-1.5 rounded-full px-3 text-xs text-muted-foreground hover:bg-[var(--luar-lembut)] hover:text-destructive"
+              >
+                <Ban className="size-3.5" aria-hidden="true" />
+                Buang
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-slot="request-revision-btn"
+                disabled={isAnySubmitting}
+                onClick={() => {
+                  setFeedbackError(null);
+                  setRejectDialogOpen(true);
+                }}
+                className="h-10 gap-1.5 rounded-full bg-card px-3.5 text-xs"
+              >
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+                {APPROVAL_COPY.reviseButton}
+              </Button>
+
+              <Button
+                type="button"
+                size="default"
+                data-slot="approve-execute-btn"
+                disabled={isAnySubmitting}
+                onClick={handleOpenApproveConfirm}
+                className="h-10 flex-1 gap-1.5 rounded-full px-5 text-xs font-semibold shadow-sm sm:flex-none sm:text-sm"
+              >
+                {isApproving ? (
+                  <Loader2
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckCircle2 className="size-4" aria-hidden="true" />
+                )}
+                {isApproving
+                  ? APPROVAL_COPY.approvingButton
+                  : APPROVAL_COPY.approveButton}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Dialog Ringkas Sebelum Kirim (design.md Bagian 8.6) */}
+      <Dialog
+        open={confirmApproveOpen}
+        onOpenChange={(open) => {
+          if (isApproving) return;
+          setConfirmApproveOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-heading text-lg font-bold">
+              Siap kirim ke klien?
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              Periksa penerima, total akhir, dan apa saja yang akan dikirim
+              setelah kamu setujui.
+            </DialogDescription>
+          </DialogHeader>
+
+          {isApproving ? (
+            <div className="py-2">
+              <CapiThinking
+                mode="indeterminate"
+                capiState="stamp"
+                messages={CAPI_THINKING_COPY.indeterminate.approveAndSend}
+                subtitle="Mohon tunggu sebentar, Capi sedang membuat dokumen PDF, link bayar uji coba, dan mengirim email."
+              />
+            </div>
+          ) : (
+            <div className="space-y-3 py-1 text-xs">
+              <div className="space-y-2 rounded-[14px] border border-border/80 bg-muted/30 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-muted-foreground">Penerima</span>
+                  <span className="text-right font-semibold text-foreground">
+                    {project.client_name}
+                    {project.client_email ? (
+                      <span className="block font-normal text-muted-foreground">
+                        {project.client_email}
                       </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        Diskon
-                        {isPending && discountType === "PERCENT"
-                          ? ` (${numericDiscountValue}%)`
-                          : !isPending &&
-                              finalTotalsReadOnly?.discount.discountType ===
-                                "PERCENT"
-                            ? ` (${finalTotalsReadOnly.discount.discountValue}%)`
-                            : ""}
-                      </span>
-                      <span className="font-medium tabular-nums text-destructive">
-                        -{" "}
-                        {formatRupiah(
-                          isPending
-                            ? liveTotals.discountIdr
-                            : (finalTotalsReadOnly?.totals.discountIdr ?? 0),
-                        )}
-                      </span>
-                    </div>
-                    <Separator />
-                    <div className="flex items-center justify-between gap-2 text-sm font-semibold">
-                      <span>Total Akhir</span>
-                      <span className="tabular-nums text-foreground">
-                        {formatRupiah(displayedFinalTotalIdr)}
-                      </span>
-                    </div>
-                    {deltaTotalIdr !== 0 ? (
-                      <p
-                        className={cn(
-                          "text-right text-[11px] font-medium tabular-nums",
-                          deltaTotalIdr < 0
-                            ? "text-success"
-                            : "text-warning-foreground",
-                        )}
-                      >
-                        {deltaTotalIdr < 0 ? "Turun " : "Naik "}
-                        {formatRupiah(Math.abs(deltaTotalIdr))} dari usulan agen
-                      </p>
                     ) : null}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/45 px-3 py-2.5 text-xs">
-                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
-                      Estimasi tenggat baru
-                    </span>
-                    <span className="font-medium text-foreground tabular-nums text-right">
-                      {safeFormatDateWIB(
-                        isPending
-                          ? newDeadlineDate || currentProjectDeadline
-                          : finalTotalsReadOnly?.deadlineDate ||
-                              currentProjectDeadline,
-                      )}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-2.5 text-xs">
-                  <div className="rounded-[14px] border border-border/70 bg-muted/35 p-3">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      Nominal tagihan
-                    </p>
-                    <p
-                      data-slot="final-total-idr"
-                      className="mt-1 font-heading text-xl font-semibold tabular-nums text-foreground"
-                    >
-                      {formatRupiah(proposedTotalIdr)}
-                    </p>
-                  </div>
-                  {invoiceNumber ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Nomor tagihan</span>
-                      <span className="font-mono font-medium text-foreground">
-                        {invoiceNumber}
-                      </span>
-                    </div>
-                  ) : null}
-                  {invoiceDueDate ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Jatuh Tempo</span>
-                      <span className="font-medium text-foreground tabular-nums">
-                        {safeFormatDateWIB(invoiceDueDate)}
-                      </span>
-                    </div>
-                  ) : null}
-                  {overdueDays !== null ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">Keterlambatan</span>
-                      <Badge
-                        variant="outline"
-                        className="border-destructive/40 bg-destructive/10 text-[11px] tabular-nums text-destructive"
-                      >
-                        H+{overdueDays}
-                      </Badge>
-                    </div>
-                  ) : null}
-                  {reminderCount !== null ? (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-muted-foreground">
-                        Pengingat Terkirim
-                      </span>
-                      <span className="font-medium tabular-nums">
-                        {reminderCount} kali
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Bukti Kutipan Pasal Verbatim & Grounding Check */}
-          <Card className="border border-border/80 ring-0">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
-                <MessageSquareQuote
-                  className="size-4 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-                Kenapa ditagih (kutipan pasal)
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Dicocokkan dengan kontrak terkunci ({contractClauses.length}{" "}
-                pasal).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {revisionSummary ? (
-                <div className="rounded-[14px] border border-border/70 bg-muted/35 p-3 text-xs leading-relaxed text-foreground/90 break-words">
-                  <p className="mb-1 text-xs font-semibold text-muted-foreground">
-                    Ringkasan pengecekan
-                  </p>
-                  {revisionSummary}
-                </div>
-              ) : null}
-
-              {citedEvidence.length > 0 ? (
-                <div className="space-y-2.5">
-                  {citedEvidence.map((evidence, idx) => (
-                    <div
-                      key={`${evidence.clause_ref ?? "none"}-${idx}`}
-                      className={cn(
-                        "rounded-[14px] border p-3 text-xs",
-                        evidence.grounding_verified
-                          ? "border-border/80 bg-card"
-                          : "border-warning/70 bg-warning/25",
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-semibold text-foreground break-words">
-                          {evidence.clause_ref ?? "Tanpa nomor pasal"}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {evidence.confidence_score !== null ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-muted/70 text-[10px] tabular-nums"
-                            >
-                              Keyakinan{" "}
-                              {Math.round(evidence.confidence_score * 100)}%
-                            </Badge>
-                          ) : null}
-                          {evidence.grounding_verified ? (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 border-success/35 bg-success/10 text-[10px] text-success"
-                            >
-                              <ShieldCheck
-                                className="size-3"
-                                aria-hidden="true"
-                              />
-                              {AUDIT_COPY.verifiedClause}
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 border-warning/70 bg-warning/45 text-[10px] text-warning-foreground"
-                            >
-                              <ShieldX className="size-3" aria-hidden="true" />
-                              {AUDIT_COPY.unverifiedClause}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-
-                      {evidence.source_title ? (
-                        <p className="mt-1 text-[11px] text-muted-foreground break-words">
-                          Terkait: {evidence.source_title}
-                        </p>
-                      ) : null}
-
-                      {evidence.verbatim_quote ? (
-                        <blockquote className="mt-2 rounded-r-md border-l-2 border-primary/40 bg-muted/45 px-2.5 py-2 leading-relaxed text-foreground/90 italic break-words">
-                          <span className="stabilo-mark">
-                            &ldquo;{evidence.verbatim_quote}&rdquo;
-                          </span>
-                        </blockquote>
-                      ) : null}
-
-                      {evidence.grounding_warning ? (
-                        <p className="mt-2 text-[11px] font-medium text-warning-foreground break-words">
-                          {humanizeApiError(
-                            evidence.grounding_warning,
-                            evidence.grounding_warning,
-                          )}
-                        </p>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-[14px] border border-dashed border-border bg-muted/25 p-4 text-center text-xs text-muted-foreground">
-                  Tidak ada kutipan pasal khusus yang dilampirkan. Cek dulu
-                  sebelum menyetujui.
-                </div>
-              )}
-
-              {agentRun ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
-                  <span>Diperiksa oleh Capi</span>
-                  <span className="tabular-nums">
-                    {toolLogs.length} langkah pemeriksaan tercatat
                   </span>
                 </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* ================= PANEL KANAN: KENDALI & TONE CENTER (7 kolom) ================= */}
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          {isPending ? (
-            <>
-              {/* Editor Line Items, Diskon & Tenggat (khusus CHANGE_ORDER) */}
-              {isChangeOrder ? (
-                <Card className="border border-border/80 ring-0">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
-                      <FileText
-                        className="size-4 shrink-0 text-primary"
-                        aria-hidden="true"
-                      />
-                      Rincian tambahan kerja
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Ubah perkiraan jam, tarif, diskon, atau tenggat baru. Total
-                      langsung terhitung otomatis.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-3">
-                      {lineItems.map((item, idx) => {
-                        const rowSubtotal = Math.round(
-                          Math.max(0, item.estimated_hours) *
-                            Math.max(0, Math.round(item.hourly_rate_idr)),
-                        );
-                        const canRemove = lineItems.length > 1;
-                        return (
-                          <div
-                            key={item.item_id}
-                            data-slot={`line-item-${idx}`}
-                            className="rounded-xl border border-border/80 bg-muted/20 p-3.5 space-y-3"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 space-y-0.5">
-                                <p className="text-sm font-medium text-foreground break-words">
-                                  {item.title}
-                                </p>
-                                {item.description ? (
-                                  <p className="text-xs text-muted-foreground break-words">
-                                    {item.description}
-                                  </p>
-                                ) : null}
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                disabled={!canRemove || isAnySubmitting}
-                                onClick={() =>
-                                  handleRemoveLineItem(item.item_id)
-                                }
-                                title={
-                                  canRemove
-                                    ? "Hapus item ini"
-                                    : "Minimal 1 item harus tersisa"
-                                }
-                                aria-label={`Hapus item ${item.title}`}
-                                className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-40"
-                              >
-                                <Trash2 className="size-4" aria-hidden="true" />
-                              </Button>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
-                              <div className="space-y-1">
-                                <Label
-                                  htmlFor={`hours-${item.item_id}`}
-                                  className="text-[11px] text-muted-foreground"
-                                >
-                                  Estimasi Jam
-                                </Label>
-                                <Input
-                                  id={`hours-${item.item_id}`}
-                                  type="number"
-                                  min={0}
-                                  max={1000}
-                                  step={0.5}
-                                  value={item.estimated_hours}
-                                  disabled={isAnySubmitting}
-                                  onChange={(e) =>
-                                    handleLineItemChange(
-                                      item.item_id,
-                                      "estimated_hours",
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="h-9 bg-card tabular-nums"
-                                />
-                              </div>
-
-                              <div className="space-y-1">
-                                <Label
-                                  htmlFor={`rate-${item.item_id}`}
-                                  className="text-[11px] text-muted-foreground"
-                                >
-                                  Tarif / Jam (IDR)
-                                </Label>
-                                <Input
-                                  id={`rate-${item.item_id}`}
-                                  type="number"
-                                  min={0}
-                                  step={10000}
-                                  value={item.hourly_rate_idr}
-                                  disabled={isAnySubmitting}
-                                  onChange={(e) =>
-                                    handleLineItemChange(
-                                      item.item_id,
-                                      "hourly_rate_idr",
-                                      e.target.value,
-                                    )
-                                  }
-                                  className="h-9 bg-card tabular-nums"
-                                />
-                              </div>
-
-                              <div className="rounded-lg border border-border/60 bg-card px-3 py-1.5 sm:text-right">
-                                <p className="text-[10px] text-muted-foreground uppercase">
-                                  Subtotal Item
-                                </p>
-                                <p className="text-sm font-semibold tabular-nums text-foreground">
-                                  {formatRupiah(rowSubtotal)}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <Separator />
-
-                    {/* Kontrol Diskon & Tanggal Tenggat Baru */}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-                      <div className="space-y-1.5 sm:col-span-4">
-                        <Label
-                          htmlFor="discount-type-select"
-                          className="text-xs font-medium"
-                        >
-                          Jenis Diskon
-                        </Label>
-                        <Select
-                          value={discountType}
-                          onValueChange={handleDiscountTypeChange}
-                          disabled={isAnySubmitting}
-                        >
-                          <SelectTrigger
-                            id="discount-type-select"
-                            className="h-9 w-full bg-card"
-                          >
-                            <SelectValue placeholder="Pilih diskon" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="NONE">Tanpa Diskon</SelectItem>
-                            <SelectItem value="FIXED_IDR">
-                              Nominal (IDR)
-                            </SelectItem>
-                            <SelectItem value="PERCENT">
-                              Persentase (%)
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-1.5 sm:col-span-4">
-                        <Label
-                          htmlFor="discount-value-input"
-                          className="text-xs font-medium"
-                        >
-                          {discountType === "PERCENT"
-                            ? "Nilai Diskon (%)"
-                            : "Nilai Diskon (IDR)"}
-                        </Label>
-                        <Input
-                          id="discount-value-input"
-                          type="number"
-                          min={0}
-                          max={discountType === "PERCENT" ? 100 : undefined}
-                          step={discountType === "PERCENT" ? 1 : 50000}
-                          disabled={discountType === "NONE" || isAnySubmitting}
-                          placeholder={
-                            discountType === "PERCENT"
-                              ? "Mis. 10"
-                              : discountType === "FIXED_IDR"
-                                ? "Mis. 400000"
-                                : "0"
-                          }
-                          value={
-                            discountType === "NONE" ? "" : discountValueInput
-                          }
-                          onChange={(e) =>
-                            setDiscountValueInput(e.target.value)
-                          }
-                          className="h-9 bg-card tabular-nums"
-                        />
-                      </div>
-
-                      <div className="space-y-1.5 sm:col-span-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <Label
-                            htmlFor="new-deadline-input"
-                            className="text-xs font-medium"
-                          >
-                            Tenggat Baru
-                          </Label>
-                          {newDeadlineDate !== proposedDeadlineDate &&
-                          proposedDeadlineDate ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setNewDeadlineDate(proposedDeadlineDate)
-                              }
-                              className="inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
-                            >
-                              <RotateCcw className="size-2.5" aria-hidden="true" />
-                              Reset
-                            </button>
-                          ) : null}
-                        </div>
-                        <Input
-                          id="new-deadline-input"
-                          type="date"
-                          value={newDeadlineDate}
-                          disabled={isAnySubmitting}
-                          onChange={(e) => setNewDeadlineDate(e.target.value)}
-                          className="h-9 bg-card tabular-nums"
-                        />
-                      </div>
-                    </div>
-
-                    {liveTotals ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5 text-xs">
-                        <span className="text-muted-foreground">
-                          Subtotal {formatRupiah(liveTotals.subtotalBeforeDiscountIdr)}
-                          {liveTotals.discountIdr > 0
-                            ? ` − Diskon ${formatRupiah(liveTotals.discountIdr)}`
-                            : ""}
-                          <span aria-hidden="true"> · </span>
-                          +{liveTotals.addedWorkdays} hari kerja
-                        </span>
-                        <span className="font-heading text-sm font-semibold tabular-nums text-foreground">
-                          Total Final: {formatRupiah(liveTotals.finalTotalAmountIdr)}
-                        </span>
-                      </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              {/* Pilih gaya bahasa */}
-              <Card className="border border-border/80 ring-0">
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 font-heading text-base font-semibold">
-                    <Sparkles
-                      className="size-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    {APPROVAL_COPY.toneSectionTitle}
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    {APPROVAL_COPY.toneSectionDescription}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Segmented Tone Switcher */}
-                  <div
-                    role="group"
-                    aria-label="Pilih nada bahasa email"
-                    className="grid grid-cols-1 gap-2 sm:grid-cols-3"
-                  >
-                    {TONE_META.map((tone) => {
-                      const isActive = selectedTone === tone.key;
-                      return (
-                        <button
-                          key={tone.key}
-                          type="button"
-                          data-slot={`tone-btn-${tone.key}`}
-                          aria-pressed={isActive}
-                          disabled={isAnySubmitting}
-                          onClick={() => handleToneClick(tone.key)}
-                          className={cn(
-                            "rounded-xl border px-3 py-2.5 text-left transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-                            isActive
-                              ? "border-primary bg-primary/10 text-foreground shadow-xs"
-                              : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-semibold">
-                              {tone.label}
-                            </span>
-                            {isActive ? (
-                              <Check
-                                className="size-3.5 text-primary"
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                          </div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                            {tone.tagline}
-                          </p>
-                        </button>
-                      );
-                    })}
+                <Separator />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Total akhir</span>
+                  <span className="font-heading text-base font-extrabold tabular-nums text-primary">
+                    {formatRupiah(displayedFinalTotalIdr)}
+                  </span>
+                </div>
+                {isChangeOrder ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted-foreground">Tenggat baru</span>
+                    <span className="font-medium text-foreground">
+                      {safeFormatDateWIB(
+                        newDeadlineDate || currentProjectDeadline,
+                      )}
+                    </span>
                   </div>
+                ) : null}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Gaya bahasa</span>
+                  <span className="font-medium text-foreground">
+                    {TONE_LABEL_MAP[selectedTone]}
+                  </span>
+                </div>
+              </div>
 
-                  {/* Guard konfirmasi dirty edit */}
-                  {pendingTone ? (
-                    <div
-                      role="alertdialog"
-                      aria-label="Konfirmasi penggantian nada bahasa"
-                      data-slot="tone-dirty-guard"
-                      className="flex flex-col gap-3 rounded-xl border border-warning/50 bg-warning/15 p-3.5 text-xs text-warning-foreground sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle
-                          className="mt-0.5 size-4 shrink-0"
+              <div className="space-y-1.5 rounded-[14px] border border-border/75 bg-card p-3.5">
+                <p className="font-semibold text-foreground">
+                  Yang akan disiapkan dan dikirim:
+                </p>
+                <ul className="space-y-1 text-muted-foreground">
+                  {isChangeOrder ? (
+                    <>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className="size-3.5 shrink-0 text-success"
                           aria-hidden="true"
                         />
-                        <p className="leading-relaxed">
-                          Anda sudah menyunting draf pesan secara manual.
-                          Mengganti nada ke{" "}
-                          <strong>{TONE_LABEL_MAP[pendingTone]}</strong> akan
-                          menimpa suntingan Anda.
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setPendingTone(null)}
-                          className="h-8 bg-card text-xs text-foreground"
-                        >
-                          Batal
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          data-slot="confirm-tone-overwrite"
-                          onClick={() => applyToneSwitch(pendingTone)}
-                          className="h-8 text-xs"
-                        >
-                          Ganti &amp; Timpa
-                        </Button>
-                      </div>
-                    </div>
-                  ) : null}
+                        PDF Change Order resmi &amp; PDF tagihan
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className="size-3.5 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                        Link pembayaran uji coba di halaman untuk klien
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Mail
+                          className="size-3.5 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        Email dengan subjek &ldquo;{subject.trim()}&rdquo;
+                      </li>
+                    </>
+                  ) : (
+                    <>
+                      <li className="flex items-center gap-2">
+                        <CheckCircle2
+                          className="size-3.5 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                        PDF tagihan &amp; link pembayaran uji coba
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Mail
+                          className="size-3.5 shrink-0 text-primary"
+                          aria-hidden="true"
+                        />
+                        Email pengingat &ldquo;{subject.trim()}&rdquo;
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </div>
 
-                  {/* Editor Subjek */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label
-                        htmlFor="final-message-subject"
-                        className="text-xs font-medium"
-                      >
-                        Subjek Email
-                      </Label>
-                      <span
-                        className={cn(
-                          "text-[11px] tabular-nums",
-                          subject.length > MAX_SUBJECT_LENGTH
-                            ? "text-destructive"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {subject.length}/{MAX_SUBJECT_LENGTH}
-                      </span>
-                    </div>
-                    <Input
-                      id="final-message-subject"
-                      maxLength={MAX_SUBJECT_LENGTH}
-                      value={subject}
-                      disabled={isAnySubmitting}
-                      onChange={(e) => setSubject(e.target.value)}
-                      placeholder="Subjek email untuk klien..."
-                      className="h-9 bg-card"
-                    />
-                  </div>
-
-                  {/* Editor Isi Email */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label
-                        htmlFor="final-message-body"
-                        className="text-xs font-medium"
-                      >
-                        Isi Pesan Email
-                        {isMessageDirty ? (
-                          <Badge
-                            variant="outline"
-                            className="ml-2 border-warning/45 bg-warning/20 text-[10px] font-normal text-warning-foreground"
-                          >
-                            Disunting manual
-                          </Badge>
-                        ) : null}
-                      </Label>
-                      <span
-                        className={cn(
-                          "text-[11px] tabular-nums",
-                          body.length > MAX_BODY_LENGTH
-                            ? "text-destructive"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {body.length}/{MAX_BODY_LENGTH}
-                      </span>
-                    </div>
-                    <Textarea
-                      id="final-message-body"
-                      maxLength={MAX_BODY_LENGTH}
-                      value={body}
-                      disabled={isAnySubmitting}
-                      onChange={(e) => setBody(e.target.value)}
-                      rows={10}
-                      placeholder="Tulis atau sesuaikan isi email kepada klien..."
-                      className="min-h-52 resize-y bg-card text-sm leading-relaxed"
-                    />
-                  </div>
-
-                  {actionError ? (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-                    >
-                      <XCircle
-                        className="mt-0.5 size-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <p className="break-words">{actionError}</p>
-                    </div>
-                  ) : null}
-
-                  <Separator />
-
-                  {/* 3 Tombol Aksi Utama */}
-                  <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <Button
-                        type="button"
-                        data-slot="approve-execute-btn"
-                        disabled={isAnySubmitting}
-                        onClick={handleApprove}
-                        className="h-10 gap-2 px-5"
-                      >
-                        {isApproving ? (
-                          <Loader2
-                            className="size-4 animate-spin"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <CheckCircle2 className="size-4" aria-hidden="true" />
-                        )}
-                        {isApproving
-                          ? APPROVAL_COPY.approvingButton
-                          : APPROVAL_COPY.approveButton}
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        data-slot="request-revision-btn"
-                        disabled={isAnySubmitting}
-                        onClick={() => {
-                          setFeedbackError(null);
-                          setRejectDialogOpen(true);
-                        }}
-                        className="h-10 gap-2"
-                      >
-                        <RefreshCw className="size-4" aria-hidden="true" />
-                        {APPROVAL_COPY.reviseButton}
-                      </Button>
-                    </div>
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      data-slot="dismiss-approval-btn"
-                      disabled={isAnySubmitting}
-                      onClick={() => setDismissDialogOpen(true)}
-                      className="h-10 gap-1.5 text-muted-foreground hover:bg-[var(--luar-lembut)] hover:text-destructive"
-                    >
-                      <Ban className="size-4" aria-hidden="true" />
-                      {APPROVAL_COPY.dismissButton}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          ) : (
-            /* Tampilan Read-Only setelah keputusan final */
-            <Card className="border border-border/80 ring-0">
-              <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="font-heading text-base font-semibold">
-                    Keputusan Final Tercatat
-                  </CardTitle>
-                  <Badge
-                    variant="outline"
-                    className={cn("text-xs", statusMeta.className)}
-                  >
-                    {statusMeta.label}
-                  </Badge>
-                </div>
-                <CardDescription className="text-xs">
-                  {approval.decided_at
-                    ? `Diputuskan pada ${safeFormatDateTimeWIB(approval.decided_at)}.`
-                    : "Status keputusan telah dikunci dan tidak dapat diubah."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                {/* Bila REVISED: feedback & tautan versi baru */}
-                {approval.status === "REVISED" ? (
-                  <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-                    <p className="text-xs font-semibold text-primary uppercase">
-                      Umpan Balik Revisi Anda
-                    </p>
-                    <p className="text-sm leading-relaxed text-foreground break-words">
-                      {approval.human_feedback
-                        ? `"${approval.human_feedback}"`
-                        : "Tidak ada catatan umpan balik."}
-                    </p>
-                    {childVersion ? (
-                      <Button asChild size="sm" className="gap-1.5">
-                        <Link href={`/approvals/${childVersion.id}`}>
-                          Buka Versi Revisi v{childVersion.version}
-                          <ArrowRight className="size-3.5" aria-hidden="true" />
-                        </Link>
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {/* Bila REJECTED: alasan pembatalan */}
-                {approval.status === "REJECTED" ? (
-                  <div className="space-y-1.5 rounded-xl border border-border bg-muted/45 p-4">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      Alasan Pembatalan
-                    </p>
-                    <p className="text-sm leading-relaxed text-foreground break-words">
-                      {approval.human_feedback ||
-                        "Usulan dibuang tanpa alasan tambahan."}
-                    </p>
-                  </div>
-                ) : null}
-
-                {/* Rincian Line Items Final */}
-                {finalTotalsReadOnly && finalTotalsReadOnly.items.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      Rincian Item {approval.status === "APPROVED" ? "Final" : "Usulan"}
-                    </p>
-                    <div className="space-y-2">
-                      {finalTotalsReadOnly.totals.lineItemsWithSubtotals.map(
-                        (item) => (
-                          <div
-                            key={item.item_id}
-                            className="flex flex-col justify-between gap-1 rounded-lg border border-border/70 bg-muted/25 p-3 sm:flex-row sm:items-center"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-medium text-foreground break-words">
-                                {item.title}
-                              </p>
-                              <p className="text-[11px] text-muted-foreground tabular-nums">
-                                {item.estimated_hours} jam ×{" "}
-                                {formatRupiah(item.hourly_rate_idr)}
-                              </p>
-                            </div>
-                            <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
-                              {formatRupiah(item.subtotal_idr)}
-                            </span>
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Pesan Final & Nada Bahasa */}
-                {readOnlyMessage &&
-                (readOnlyMessage.subject || readOnlyMessage.body) ? (
-                  <div className="space-y-2.5 rounded-xl border border-border/80 bg-muted/20 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase">
-                        Pesan Final
-                      </p>
-                      {approval.selected_tone ? (
-                        <Badge variant="outline" className="text-[11px]">
-                          Nada: {TONE_LABEL_MAP[approval.selected_tone]}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[11px] text-muted-foreground">
-                        Subjek
-                      </p>
-                      <p className="text-sm font-semibold text-foreground break-words">
-                        {readOnlyMessage.subject}
-                      </p>
-                    </div>
-                    <Separator />
-                    <div className="space-y-1">
-                      <p className="text-[11px] text-muted-foreground">
-                        Isi Pesan
-                      </p>
-                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground/90 break-words sm:text-sm">
-                        {readOnlyMessage.body}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
-              </CardContent>
-            </Card>
+              <p className="text-[11px] text-muted-foreground">
+                Mode uji coba aktif: link pembayaran memakai simulasi, tidak ada
+                uang asli yang berpindah.
+              </p>
+            </div>
           )}
-        </div>
-      </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isApproving}
+              onClick={() => setConfirmApproveOpen(false)}
+            >
+              Cek lagi
+            </Button>
+            <Button
+              type="button"
+              data-slot="confirm-approve-send-btn"
+              disabled={isApproving}
+              onClick={handleApprove}
+              className="gap-1.5"
+            >
+              {isApproving ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Send className="size-4" aria-hidden="true" />
+              )}
+              {isApproving
+                ? APPROVAL_COPY.approvingButton
+                : "Ya, setujui dan kirim"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog: Minta diperbaiki */}
       <Dialog
@@ -1956,7 +1208,7 @@ export function HitlReviewPanel({
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-semibold">
+            <DialogTitle className="font-heading text-lg font-bold">
               {APPROVAL_COPY.reviseButton}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
@@ -1966,46 +1218,60 @@ export function HitlReviewPanel({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2 py-2">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="revision-feedback-textarea" className="text-xs font-medium">
-                Catatan perbaikan
-              </Label>
-              <span
-                className={cn(
-                  "text-[11px] tabular-nums",
-                  feedbackText.trim().length < MIN_FEEDBACK_LENGTH
-                    ? "text-muted-foreground"
-                    : "text-success",
-                )}
-              >
-                {feedbackText.trim().length}/{MAX_FEEDBACK_LENGTH} (min.{" "}
-                {MIN_FEEDBACK_LENGTH})
-              </span>
+          {isRejecting ? (
+            <div className="py-2">
+              <CapiThinking
+                mode="indeterminate"
+                capiState="reading"
+                messages={CAPI_THINKING_COPY.indeterminate.reviseProposal}
+                subtitle="Capi sedang menyusun ulang angka dan pesan sesuai catatanmu."
+              />
             </div>
-            <Textarea
-              id="revision-feedback-textarea"
-              maxLength={MAX_FEEDBACK_LENGTH}
-              value={feedbackText}
-              disabled={isRejecting}
-              onChange={(e) => {
-                setFeedbackText(e.target.value);
-                if (feedbackError) setFeedbackError(null);
-              }}
-              rows={4}
-              placeholder="Contoh: Keluarkan revisi kecil dan beri diskon Rp300.000 untuk fitur baru…"
-              className="resize-y bg-card text-sm"
-            />
-            {feedbackError ? (
-              <p
-                role="alert"
-                data-slot="feedback-validation-error"
-                className="text-xs font-medium text-destructive"
-              >
-                {feedbackError}
-              </p>
-            ) : null}
-          </div>
+          ) : (
+            <div className="space-y-2 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label
+                  htmlFor="revision-feedback-textarea"
+                  className="text-xs font-medium"
+                >
+                  Catatan perbaikan
+                </Label>
+                <span
+                  className={cn(
+                    "text-[11px] tabular-nums",
+                    feedbackText.trim().length < MIN_FEEDBACK_LENGTH
+                      ? "text-muted-foreground"
+                      : "text-success",
+                  )}
+                >
+                  {feedbackText.trim().length}/{MAX_FEEDBACK_LENGTH} (min.{" "}
+                  {MIN_FEEDBACK_LENGTH})
+                </span>
+              </div>
+              <Textarea
+                id="revision-feedback-textarea"
+                maxLength={MAX_FEEDBACK_LENGTH}
+                value={feedbackText}
+                disabled={isRejecting}
+                onChange={(e) => {
+                  setFeedbackText(e.target.value);
+                  if (feedbackError) setFeedbackError(null);
+                }}
+                rows={4}
+                placeholder="Contoh: Keluarkan revisi kecil dan beri diskon Rp300.000 untuk fitur baru…"
+                className="resize-y bg-card text-sm"
+              />
+              {feedbackError ? (
+                <p
+                  role="alert"
+                  data-slot="feedback-validation-error"
+                  className="text-xs font-medium text-destructive"
+                >
+                  {feedbackError}
+                </p>
+              ) : null}
+            </div>
+          )}
 
           <DialogFooter>
             <Button
@@ -2046,7 +1312,7 @@ export function HitlReviewPanel({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg font-semibold">
+            <DialogTitle className="font-heading text-lg font-bold">
               {APPROVAL_COPY.dismissButton}?
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">
@@ -2058,7 +1324,10 @@ export function HitlReviewPanel({
 
           <div className="space-y-2 py-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="dismiss-reason-textarea" className="text-xs font-medium">
+              <Label
+                htmlFor="dismiss-reason-textarea"
+                className="text-xs font-medium"
+              >
                 Alasan pembatalan (opsional)
               </Label>
               <span className="text-[11px] tabular-nums text-muted-foreground">

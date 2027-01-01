@@ -21,6 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { humanizeAuditText } from "@/lib/copy/labels";
 import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -116,7 +117,7 @@ export function ApprovalCard({ approval }: ApprovalCardProps) {
               <span className="font-medium text-foreground/80">
                 {preview.label}:
               </span>{" "}
-              {preview.text}
+              {humanizeAuditText(preview.text)}
             </p>
           </div>
 
