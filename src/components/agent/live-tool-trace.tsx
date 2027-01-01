@@ -587,14 +587,16 @@ export function LiveToolTrace({
             </div>
           ) : (
             <div className="min-w-0 max-w-full space-y-2">
-              {toolCalls.map((tc) => (
-                <ToolCallCard
-                  key={tc.id}
-                  toolCall={tc}
-                  isExpanded={Boolean(expandedIds[tc.id])}
-                  onToggle={() => toggleToolCall(tc.id)}
-                />
-              ))}
+              {[...toolCalls]
+                .sort((a, b) => a.step_order - b.step_order)
+                .map((tc) => (
+                  <ToolCallCard
+                    key={tc.id}
+                    toolCall={tc}
+                    isExpanded={Boolean(expandedIds[tc.id])}
+                    onToggle={() => toggleToolCall(tc.id)}
+                  />
+                ))}
             </div>
           )}
         </div>

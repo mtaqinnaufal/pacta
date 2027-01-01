@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -233,13 +233,45 @@ export function AppShell({
   userEmail = null,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [livePendingCount, setLivePendingCount] = useState(
+    pendingApprovalsCount,
+  );
+  const [syncedPropCount, setSyncedPropCount] = useState(pendingApprovalsCount);
+
+  if (pendingApprovalsCount !== syncedPropCount) {
+    setSyncedPropCount(pendingApprovalsCount);
+    setLivePendingCount(pendingApprovalsCount);
+  }
+
+  useEffect(() => {
+    function handleApprovalsUpdated(event: Event) {
+      const customEvent = event as CustomEvent<{
+        delta?: number;
+        count?: number;
+      }>;
+      if (typeof customEvent.detail?.count === "number") {
+        setLivePendingCount(Math.max(0, customEvent.detail.count));
+      } else if (typeof customEvent.detail?.delta === "number") {
+        const delta = customEvent.detail.delta;
+        setLivePendingCount((prev) => Math.max(0, prev + delta));
+      }
+    }
+
+    window.addEventListener("pacta:approvals-updated", handleApprovalsUpdated);
+    return () => {
+      window.removeEventListener(
+        "pacta:approvals-updated",
+        handleApprovalsUpdated,
+      );
+    };
+  }, []);
 
   return (
     <div className="min-h-dvh bg-background">
       {/* Sidebar desktop (>= 1024px) */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar">
         <SidebarBody
-          pendingApprovalsCount={pendingApprovalsCount}
+          pendingApprovalsCount={livePendingCount}
           isDemoAccount={isDemoAccount}
           userName={userName}
           userEmail={userEmail}
@@ -272,7 +304,7 @@ export function AppShell({
             <SheetDescription>Menu navigasi utama aplikasi Pacta.</SheetDescription>
           </SheetHeader>
           <SidebarBody
-            pendingApprovalsCount={pendingApprovalsCount}
+            pendingApprovalsCount={livePendingCount}
             isDemoAccount={isDemoAccount}
             userName={userName}
             userEmail={userEmail}

@@ -146,6 +146,13 @@ export function DashboardClient({
       }
 
       await refreshSummaryClient();
+      if (data && typeof data.queued_count === "number" && data.queued_count > 0) {
+        window.dispatchEvent(
+          new CustomEvent("pacta:approvals-updated", {
+            detail: { delta: data.queued_count },
+          }),
+        );
+      }
       router.refresh();
     } catch (error) {
       const message =

@@ -307,6 +307,14 @@ async function generateOverdueToneDrafts(
   const google = createGoogleGenerativeAI({ apiKey });
   const formattedAmount = formatRupiah(invoice.amount_idr);
   const formattedDueDate = formatSafeDateWib(invoice.due_date);
+  const todayWibYmd = getTodayWibDateString();
+  const formattedTodayWithWeekday = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(`${todayWibYmd}T05:00:00Z`));
 
   const clausesBlock =
     invoice.payment_clauses.length > 0
@@ -320,6 +328,7 @@ async function generateOverdueToneDrafts(
 
   const userPrompt = [
     `Instruksi pengguna: ${goal}`,
+    `Tanggal hari ini (WIB): ${formattedTodayWithWeekday} (${todayWibYmd}) — gunakan hari & tanggal ini secara akurat jika menyebut hari ini.`,
     `Tahap eskalasi yang ditentukan sistem: ${escalation.stage_label} (rekomendasi nada utama: ${escalation.selected_tone}, risiko: ${escalation.risk_level})`,
     "",
     "Data Invoice Overdue (WAJIB akurat, jangan ubah angka/nomor):",
