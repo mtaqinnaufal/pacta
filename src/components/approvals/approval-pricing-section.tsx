@@ -4,7 +4,6 @@ import { Calendar, RotateCcw, Trash2, Wallet } from "lucide-react";
 
 import { safeFormatDateWIB } from "@/components/approvals/approval-meta";
 import { CountUp } from "@/components/motion/count-up";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -388,18 +387,17 @@ export function ApprovalPricingSection({
                           {isPending ? "Total akhir kamu" : "Total akhir disetujui"}
                         </p>
                         {deltaTotalIdr !== 0 ? (
-                          <Badge
-                            variant="outline"
+                          <span
                             className={cn(
-                              "text-[10px] tabular-nums",
+                              "text-[11px] font-semibold tabular-nums",
                               deltaTotalIdr < 0
-                                ? "border-success/35 bg-success/10 text-success"
-                                : "border-warning/75 bg-warning/35 text-warning-foreground",
+                                ? "text-success"
+                                : "text-amber-800",
                             )}
                           >
                             {deltaTotalIdr < 0 ? "Turun " : "Naik "}
                             {formatRupiah(Math.abs(deltaTotalIdr))}
-                          </Badge>
+                          </span>
                         ) : null}
                       </div>
                       <p

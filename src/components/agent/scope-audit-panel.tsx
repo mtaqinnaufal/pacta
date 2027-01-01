@@ -36,7 +36,6 @@ import {
   CapiThinking,
   type CapiThinkingHighlight,
 } from "@/components/mascot/capi-thinking";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -1231,33 +1230,25 @@ export function ScopeAuditPanel({
     <div className="min-w-0 max-w-full space-y-5">
       {/* Baris status ringkas + tombol buka laci riwayat */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Badge
-            variant="outline"
-            className="gap-1.5 bg-card px-2.5 py-1 text-xs font-medium"
-          >
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
             <Lock className="size-3 text-primary" aria-hidden="true" />
             {activeContract
               ? CONTRACT_STATUS_LABELS[activeContract.status]
               : CONTRACT_EMPTY_STATUS_LABEL}
-          </Badge>
-          <Badge
-            variant="outline"
-            className="bg-card px-2.5 py-1 text-xs font-medium tabular-nums"
-          >
-            {clausesCount} pasal
-          </Badge>
-          <Badge
-            variant="outline"
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{clausesCount} pasal</span>
+          <span aria-hidden="true">·</span>
+          <span
             className={cn(
-              "bg-card px-2.5 py-1 text-xs font-medium tabular-nums",
-              isQuotaExhausted &&
-                "border-destructive/35 bg-[var(--luar-lembut)] text-destructive",
+              "tabular-nums",
+              isQuotaExhausted && "font-semibold text-destructive",
             )}
           >
             Revisi: {remainingLabel}
-          </Badge>
-        </div>
+          </span>
+        </p>
 
         <Button
           type="button"
@@ -1282,12 +1273,13 @@ export function ScopeAuditPanel({
                   Permintaan baru dari klien ({pendingRequests.length})
                 </CardTitle>
               </div>
-              <Badge
-                variant="outline"
-                className="border-primary/35 bg-card text-[11px] text-primary"
-              >
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                <span
+                  className="size-1.5 shrink-0 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
                 Siap dicek
-              </Badge>
+              </span>
             </div>
             <CardDescription className="text-xs">
               Masuk dari halaman untuk klien dan belum diperiksa.
@@ -1300,12 +1292,13 @@ export function ScopeAuditPanel({
                 className="flex flex-col gap-3 rounded-[14px] border border-border/80 bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary" className="gap-1 text-[10px]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
                       {getSourceIcon(req.source)}
                       {CLIENT_REQUEST_SOURCE_LABELS[req.source]}
-                    </Badge>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
                       <Clock className="size-3" aria-hidden="true" />
                       {safeFormatDateTime(req.created_at)}
                     </span>
@@ -1475,12 +1468,9 @@ export function ScopeAuditPanel({
                   )}
                   <span>Tambah catatan</span>
                   {additionalContext.trim().length > 0 ? (
-                    <Badge
-                      variant="secondary"
-                      className="h-4 px-1.5 text-[10px]"
-                    >
-                      Terisi
-                    </Badge>
+                    <span className="text-[11px] font-medium text-primary">
+                      (terisi)
+                    </span>
                   ) : null}
                 </button>
 

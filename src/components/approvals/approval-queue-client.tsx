@@ -22,7 +22,6 @@ import type {
   ApprovalStatusTabValue,
 } from "@/components/approvals/approval-meta";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -341,26 +340,23 @@ export function ApprovalQueueClient({
         title={APPROVAL_COPY.pageTitle}
         description={APPROVAL_COPY.pageDescription}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="outline"
+          <div className="flex flex-wrap items-center gap-3">
+            <span
               data-slot="queue-pending-summary"
               className={cn(
-                "h-8 gap-1.5 rounded-[8px] px-3 text-xs tabular-nums",
-                hasPending
-                  ? "border-warning/65 bg-warning/35 text-warning-foreground"
-                  : "border-border bg-card text-muted-foreground",
+                "inline-flex items-center gap-1.5 text-xs font-medium tabular-nums",
+                hasPending ? "text-amber-800" : "text-muted-foreground",
               )}
             >
               <span
                 className={cn(
-                  "size-1.5 rounded-full",
-                  hasPending ? "bg-warning-foreground" : "bg-success",
+                  "size-1.5 shrink-0 rounded-full",
+                  hasPending ? "bg-amber-600" : "bg-success",
                 )}
                 aria-hidden="true"
               />
               {counts.pending_approval} menunggu
-            </Badge>
+            </span>
             <Button
               type="button"
               variant="outline"
@@ -402,15 +398,15 @@ export function ApprovalQueueClient({
                   <span className="hidden sm:inline">{tab.label}</span>
                   <span
                     className={cn(
-                      "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+                      "text-[11px] tabular-nums",
                       isActive
                         ? tab.value === "PENDING_APPROVAL" && count > 0
-                          ? "bg-warning/25 text-warning-foreground"
-                          : "bg-primary/12 text-primary"
-                        : "bg-muted-foreground/15 text-muted-foreground",
+                          ? "font-semibold text-amber-800"
+                          : "font-semibold text-primary"
+                        : "text-muted-foreground",
                     )}
                   >
-                    {count}
+                    ({count})
                   </span>
                 </TabsTrigger>
               );

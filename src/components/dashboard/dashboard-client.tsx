@@ -26,7 +26,6 @@ import { CapiThinking } from "@/components/mascot/capi-thinking";
 import { CountUp } from "@/components/motion/count-up";
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
 import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -577,9 +576,9 @@ export function DashboardClient({
               proyek.
             </CardDescription>
             <CardAction>
-              <Badge variant="secondary" className="text-[11px] tabular-nums">
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
                 {summary.projects.length} proyek
-              </Badge>
+              </span>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -610,18 +609,29 @@ export function DashboardClient({
                     className="flex flex-col justify-between gap-4 rounded-[18px] border border-border/80 bg-card p-4 transition-colors hover:border-primary/45"
                   >
                     <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <ContractStatusBadge status={project.contract_status} />
-                        {project.pending_addendum_value_idr > 0 ? (
-                          <Badge
-                            variant="outline"
-                            className="border-warning/70 bg-warning/35 text-[10px] text-warning-foreground tabular-nums"
-                          >
-                            +{formatRupiah(project.pending_addendum_value_idr)}{" "}
-                            menunggu
-                          </Badge>
-                        ) : null}
-                      </div>
+                      {project.contract_status !== "ACTIVE_BASELINE" ||
+                      project.pending_addendum_value_idr > 0 ? (
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          {project.contract_status !== "ACTIVE_BASELINE" ? (
+                            <ContractStatusBadge
+                              status={project.contract_status}
+                            />
+                          ) : null}
+                          {project.pending_addendum_value_idr > 0 ? (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 tabular-nums">
+                              <span
+                                className="size-1.5 shrink-0 rounded-full bg-amber-600"
+                                aria-hidden="true"
+                              />
+                              +
+                              {formatRupiah(
+                                project.pending_addendum_value_idr,
+                              )}{" "}
+                              menunggu
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       <div className="space-y-0.5">
                         <Link

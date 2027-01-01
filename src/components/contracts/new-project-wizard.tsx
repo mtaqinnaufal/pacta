@@ -21,7 +21,6 @@ import { toast } from "sonner";
 
 import { ClauseVerificationEditor } from "@/components/contracts/clause-verification-editor";
 import { CapiThinking } from "@/components/mascot/capi-thinking";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -499,13 +498,10 @@ export function NewProjectWizard({
                   </CardTitle>
                 </div>
                 {createdProjectId ? (
-                  <Badge
-                    variant="outline"
-                    className="border-success/35 bg-success/10 text-[11px] text-success"
-                  >
-                    <CheckCircle2 className="size-3" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-success">
+                    <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
                     Draf tersimpan
-                  </Badge>
+                  </span>
                 ) : null}
               </div>
               <CardDescription className="text-xs">

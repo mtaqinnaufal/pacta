@@ -9,7 +9,6 @@ import {
   Bot,
   Calendar,
   Check,
-  CheckCircle2,
   Clock,
   Download,
   ExternalLink,
@@ -33,7 +32,6 @@ import { ContractStatusBadge } from "@/components/projects/contract-status-badge
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog";
 import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
 import { RotatePortalTokenDialog } from "@/components/projects/rotate-portal-token-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -140,64 +138,68 @@ function getClauseTypeLabel(type: ClauseType): string {
 function ChangeOrderStatusBadge({ status }: { status: ChangeOrderStatus }) {
   if (status === "CLIENT_APPROVED") {
     return (
-      <Badge
-        variant="outline"
-        className="border-success/35 bg-success/10 text-success"
-      >
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-success">
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-success"
+          aria-hidden="true"
+        />
         {CHANGE_ORDER_STATUS_LABELS.CLIENT_APPROVED}
-      </Badge>
+      </span>
     );
   }
   if (status === "CANCELLED") {
     return (
-      <Badge
-        variant="outline"
-        className="border-border bg-muted text-muted-foreground"
-      >
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
+          aria-hidden="true"
+        />
         {CHANGE_ORDER_STATUS_LABELS.CANCELLED}
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className="border-primary/35 bg-primary/10 text-primary"
-    >
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary">
+      <span
+        className="size-1.5 shrink-0 rounded-full bg-primary"
+        aria-hidden="true"
+      />
       {CHANGE_ORDER_STATUS_LABELS.ISSUED}
-    </Badge>
+    </span>
   );
 }
 
 function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
   if (status === "PAID") {
     return (
-      <Badge
-        variant="outline"
-        className="border-success/35 bg-success/10 text-success"
-      >
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-success">
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-success"
+          aria-hidden="true"
+        />
         {INVOICE_STATUS_LABELS.PAID}
-      </Badge>
+      </span>
     );
   }
   if (status === "CANCELLED") {
     return (
-      <Badge
-        variant="outline"
-        className="border-border bg-muted text-muted-foreground"
-      >
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-muted-foreground/50"
+          aria-hidden="true"
+        />
         {INVOICE_STATUS_LABELS.CANCELLED}
-      </Badge>
+      </span>
     );
   }
   return (
-    <Badge
-      variant="outline"
-      className="border-warning/60 bg-warning/35 text-warning-foreground"
-    >
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
+      <span
+        className="size-1.5 shrink-0 rounded-full bg-amber-600"
+        aria-hidden="true"
+      />
       {INVOICE_STATUS_LABELS.UNPAID}
-    </Badge>
+    </span>
   );
 }
 
@@ -278,16 +280,13 @@ export function ProjectDetailView({
           </Button>
           <div className="flex flex-wrap items-center gap-2">
             {hasPortalActivity ? (
-              <Badge
-                variant="outline"
-                className="border-success/35 bg-success/10 text-[11px] text-success"
-              >
+              <span className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-success">
                 <span
-                  className="size-1.5 rounded-full bg-success"
+                  className="size-1.5 shrink-0 rounded-full bg-success"
                   aria-hidden="true"
                 />
                 Halaman klien aktif
-              </Badge>
+              </span>
             ) : null}
             <Button
               type="button"
@@ -331,14 +330,21 @@ export function ProjectDetailView({
         </div>
 
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <ContractStatusBadge status={activeContract?.status ?? null} />
-            {activeContract?.locked_at ? (
-              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                <Lock className="size-3" aria-hidden="true" />
-                Dikunci {safeFormatDateTime(activeContract.locked_at)}
-              </span>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            {isBaselineLocked && activeContract?.locked_at ? (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap text-success">
+                  <Lock className="size-3 shrink-0" aria-hidden="true" />
+                  {CONTRACT_STATUS_LABELS.ACTIVE_BASELINE}
+                </span>
+                <span className="hidden sm:inline" aria-hidden="true">·</span>
+                <span className="w-full sm:w-auto">
+                  Dikunci {safeFormatDateTime(activeContract.locked_at)}
+                </span>
+              </div>
+            ) : (
+              <ContractStatusBadge status={activeContract?.status ?? null} />
+            )}
           </div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {project.name}
@@ -371,13 +377,14 @@ export function ProjectDetailView({
               {formatRupiah(project.base_value_idr)}
             </p>
             {hasPendingAddendum ? (
-              <Badge
-                variant="outline"
-                className="border-warning/60 bg-warning/35 text-[11px] text-warning-foreground"
-              >
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 tabular-nums">
+                <span
+                  className="size-1.5 shrink-0 rounded-full bg-amber-600"
+                  aria-hidden="true"
+                />
                 +{formatRupiah(project.pending_addendum_value_idr)} menunggu
                 persetujuan
-              </Badge>
+              </p>
             ) : (
               <p className="text-[11px] text-muted-foreground">
                 Belum ada tambahan kerja tertunda
@@ -414,6 +421,7 @@ export function ProjectDetailView({
             <RevisionDotMeter
               used={activeContract?.revisions_used}
               limit={activeContract?.revision_limit}
+              hideLabel
             />
           </CardContent>
         </Card>
@@ -492,12 +500,9 @@ export function ProjectDetailView({
             <Receipt className="size-3.5 shrink-0" aria-hidden="true" />
             Dokumen
             {changeOrders.length + invoices.length > 0 ? (
-              <Badge
-                variant="secondary"
-                className="ml-0.5 h-4 min-w-4 px-1 text-[10px] tabular-nums"
-              >
-                {changeOrders.length + invoices.length}
-              </Badge>
+              <span className="tabular-nums text-muted-foreground">
+                ({changeOrders.length + invoices.length})
+              </span>
             ) : null}
           </TabsTrigger>
         </TabsList>
@@ -596,10 +601,11 @@ export function ProjectDetailView({
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="outline" className="text-[11px]">
-                                  Termin #{idx + 1}
-                                </Badge>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span className="text-xs font-semibold text-primary tabular-nums">
+                                  Termin {idx + 1}
+                                </span>
+                                <span className="text-muted-foreground" aria-hidden="true">·</span>
                                 <p className="text-sm font-semibold text-foreground">
                                   {term.milestone_name}
                                 </p>
@@ -734,12 +740,9 @@ export function ProjectDetailView({
                             </a>
                           </Button>
                         ) : (
-                          <Badge
-                            variant="outline"
-                            className="text-[11px] text-muted-foreground"
-                          >
+                          <span className="text-xs text-muted-foreground">
                             PDF belum tersedia
-                          </Badge>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -785,16 +788,13 @@ export function ProjectDetailView({
                           </span>
                           <InvoiceStatusBadge status={inv.status} />
                           {overdueDays > 0 ? (
-                            <Badge
-                              variant="destructive"
-                              className="h-5 text-[11px] tabular-nums"
-                            >
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive tabular-nums">
                               <AlertTriangle
-                                className="size-3"
+                                className="size-3 shrink-0"
                                 aria-hidden="true"
                               />
                               Terlambat H+{overdueDays}
-                            </Badge>
+                            </span>
                           ) : null}
                         </div>
                         <p className="text-xs font-medium text-foreground/90">
@@ -873,16 +873,22 @@ function ClauseItemCard({
 }) {
   return (
     <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         {showTypeBadge ? (
-          <Badge variant="secondary" className="text-[11px]">
-            {getClauseTypeLabel(clause.clause_type)}
-          </Badge>
+          <>
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {getClauseTypeLabel(clause.clause_type)}
+            </span>
+            <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+          </>
         ) : null}
         {clause.clause_ref ? (
-          <Badge variant="outline" className="border-primary/25 text-[11px] text-primary">
+          <span className="text-xs font-semibold text-primary">
             {clause.clause_ref}
-          </Badge>
+          </span>
+        ) : null}
+        {clause.clause_ref && clause.title ? (
+          <span className="text-muted-foreground/60" aria-hidden="true">·</span>
         ) : null}
         {clause.title ? (
           <p className="text-sm font-semibold text-foreground">{clause.title}</p>

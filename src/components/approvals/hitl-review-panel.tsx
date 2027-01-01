@@ -39,7 +39,6 @@ import {
 } from "@/components/approvals/approval-meta";
 import { ApprovalPricingSection } from "@/components/approvals/approval-pricing-section";
 import { CapiThinking } from "@/components/mascot/capi-thinking";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -741,37 +740,63 @@ export function HitlReviewPanel({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className={cn("text-[11px]", actionMeta.className)}
-              >
-                {actionMeta.label}
-              </Badge>
-              <Badge
-                variant="outline"
-                data-slot="detail-risk-badge"
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span
                 className={cn(
-                  "gap-1 text-[11px] font-semibold",
-                  riskMeta.className,
+                  "font-medium",
+                  isChangeOrder ? "text-primary" : "text-amber-800",
                 )}
               >
-                <RiskIcon className="size-3" aria-hidden="true" />
+                {actionMeta.label}
+              </span>
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+              <span
+                data-slot="detail-risk-badge"
+                className={cn(
+                  "inline-flex items-center gap-1 font-semibold",
+                  approval.risk_level === "HIGH"
+                    ? "text-destructive"
+                    : approval.risk_level === "MEDIUM"
+                      ? "text-amber-800"
+                      : "text-muted-foreground",
+                )}
+              >
+                <RiskIcon className="size-3 shrink-0" aria-hidden="true" />
                 {riskMeta.label}
-              </Badge>
-              <Badge
-                variant="outline"
+              </span>
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+              <span
                 data-slot="detail-status-badge"
-                className={cn("text-[11px]", statusMeta.className)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 font-medium",
+                  approval.status === "APPROVED"
+                    ? "text-success"
+                    : approval.status === "PENDING_APPROVAL"
+                      ? "text-amber-800"
+                      : approval.status === "REVISED"
+                        ? "text-primary"
+                        : "text-muted-foreground",
+                )}
               >
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    approval.status === "APPROVED"
+                      ? "bg-success"
+                      : approval.status === "PENDING_APPROVAL"
+                        ? "bg-amber-600"
+                        : approval.status === "REVISED"
+                          ? "bg-primary"
+                          : "bg-muted-foreground/50",
+                  )}
+                  aria-hidden="true"
+                />
                 {statusMeta.label}
-              </Badge>
-              <Badge
-                variant="outline"
-                className="border-border bg-muted/60 font-mono text-[11px] tabular-nums"
-              >
+              </span>
+              <span className="text-muted-foreground/60" aria-hidden="true">·</span>
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                 v{approval.version}
-              </Badge>
+              </span>
             </div>
 
             <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground break-words sm:text-3xl">

@@ -15,7 +15,6 @@ import {
   type CitedClauseEvidence,
 } from "@/components/approvals/approval-meta";
 import { Highlighter } from "@/components/motion/highlighter";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -189,40 +188,39 @@ export function ApprovalEvidenceSection({
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="border-primary/25 bg-card text-[11px] font-semibold text-primary"
-                      >
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
                         <MessageSquareQuote
-                          className="size-3"
+                          className="size-3 shrink-0"
                           aria-hidden="true"
                         />
                         {evidence.clause_ref ?? "Tanpa nomor pasal"}
-                      </Badge>
+                      </span>
                       {evidence.source_title ? (
-                        <span className="text-xs font-medium text-foreground break-words">
-                          {evidence.source_title}
-                        </span>
+                        <>
+                          <span
+                            className="text-muted-foreground/60"
+                            aria-hidden="true"
+                          >
+                            ·
+                          </span>
+                          <span className="text-xs font-medium text-foreground break-words">
+                            {evidence.source_title}
+                          </span>
+                        </>
                       ) : null}
                     </div>
 
                     {evidence.grounding_verified ? (
-                      <Badge
-                        variant="outline"
-                        className="gap-1 border-success/35 bg-success/10 text-[11px] text-success"
-                      >
-                        <ShieldCheck className="size-3" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                        <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
                         {AUDIT_COPY.verifiedClause}
-                      </Badge>
+                      </span>
                     ) : (
-                      <Badge
-                        variant="outline"
-                        className="h-auto whitespace-normal gap-1 border-warning/75 bg-warning/45 py-0.5 text-[11px] text-warning-foreground"
-                      >
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800">
                         <ShieldX className="size-3 shrink-0" aria-hidden="true" />
                         {AUDIT_COPY.unverifiedClause}
-                      </Badge>
+                      </span>
                     )}
                   </div>
 
