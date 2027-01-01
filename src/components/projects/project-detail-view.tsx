@@ -31,6 +31,7 @@ import { ScopeAuditPanel } from "@/components/agent/scope-audit-panel";
 
 import { ContractStatusBadge } from "@/components/projects/contract-status-badge";
 import { RevisionDotMeter } from "@/components/projects/revision-dot-meter";
+import { RotatePortalTokenDialog } from "@/components/projects/rotate-portal-token-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -218,6 +219,7 @@ export function ProjectDetailView({
   initialTab = "contract",
 }: ProjectDetailViewProps) {
   const [copiedPortal, setCopiedPortal] = useState(false);
+  const [portalToken, setPortalToken] = useState(project.portal_access_token);
 
   const hasPortalActivity = changeOrders.length > 0 || invoices.length > 0;
   const isBaselineLocked = activeContract?.status === "ACTIVE_BASELINE";
@@ -233,7 +235,7 @@ export function ProjectDetailView({
   const paymentTermsJson = parsePaymentTerms(activeContract?.payment_terms_json);
 
   async function handleCopyPortalLink() {
-    const portalUrl = `${window.location.origin}/portal/${project.portal_access_token}`;
+    const portalUrl = `${window.location.origin}/portal/${portalToken}`;
     try {
       await navigator.clipboard.writeText(portalUrl);
       setCopiedPortal(true);
@@ -300,10 +302,18 @@ export function ProjectDetailView({
               )}
               {copiedPortal ? "Tautan disalin" : "Salin tautan halaman klien"}
             </Button>
+            <RotatePortalTokenDialog
+              projectId={project.id}
+              projectName={project.name}
+              onRotated={(newToken) => {
+                setPortalToken(newToken);
+                setCopiedPortal(false);
+              }}
+            />
             {hasPortalActivity ? (
               <Button asChild variant="ghost" size="icon-sm" title="Buka halaman untuk klien">
                 <Link
-                  href={`/portal/${project.portal_access_token}`}
+                  href={`/portal/${portalToken}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Buka halaman untuk klien di tab baru"
